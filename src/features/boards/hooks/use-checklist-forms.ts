@@ -28,7 +28,7 @@ function isFocusFreeFor(form: HTMLFormElement | null) {
   return (
     focused === null ||
     focused === document.body ||
-    focused.getAttribute("role") === "dialog" ||
+    focused === form?.closest('[role="dialog"]') ||
     form?.contains(focused) === true
   );
 }
