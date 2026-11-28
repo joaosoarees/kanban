@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useEffectEvent, useRef, useState } from "react";
+import { toast } from "sonner";
 import {
   checklistResponseSchema,
   moveToIndex,
@@ -175,6 +176,9 @@ export function useCardChecklist({
     const finished = finishWrite(syncOf(syncs.current, requestUrl), saved);
     syncs.current.set(requestUrl, finished.sync);
     if (currentUrl.current !== requestUrl) {
+      if (result.status === "error") {
+        toast.error(result.message);
+      }
       return;
     }
     if (result.status === "error" && result.gone === true) {
@@ -211,8 +215,8 @@ export function useCardChecklist({
         current.map((item) => (item.id === itemId ? { ...item, text } : item)),
       );
     },
-    reload: (message: string) => {
-      setNotice({ tone: "info", message });
+    reload: (message?: string) => {
+      setNotice(message === undefined ? null : { tone: "info", message });
       requestList();
     },
     toggle: (itemId: string, completed: boolean) => {
@@ -227,15 +231,17 @@ export function useCardChecklist({
       setCompleted(completed);
       void settle(
         async () => {
-          const result = await setChecklistItemCompletionAction(
-            workspaceId,
-            boardId,
-            cardId,
-            itemId,
-            { completed },
-          );
-          setSettledToggles((count) => count + 1);
-          return result;
+          try {
+            return await setChecklistItemCompletionAction(
+              workspaceId,
+              boardId,
+              cardId,
+              itemId,
+              { completed },
+            );
+          } finally {
+            setSettledToggles((count) => count + 1);
+          }
         },
         () => {
           setCompleted(!completed);
