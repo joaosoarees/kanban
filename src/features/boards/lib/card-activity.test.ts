@@ -48,6 +48,15 @@ describe("refreshActivities", () => {
     expect(result).toEqual(pageOf(["04", "03", "02", "01"], null));
   });
 
+  it("should replace the list when every event was loaded and the fresh page has older ones it does not reach", () => {
+    const current = pageOf(["02", "01"], null);
+    const fresh = pageOf(["09", "08"], "08");
+
+    const result = refreshActivities(current, fresh);
+
+    expect(result).toEqual(fresh);
+  });
+
   it("should keep the order the server gave when a fresh event has a lower id than a loaded one", () => {
     const current = pageOf(["05", "03"], null);
     const fresh = pageOf(["06", "02", "05"], "05");
