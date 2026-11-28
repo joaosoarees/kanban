@@ -227,15 +227,17 @@ export function useCardChecklist({
       setCompleted(completed);
       void settle(
         async () => {
-          const result = await setChecklistItemCompletionAction(
-            workspaceId,
-            boardId,
-            cardId,
-            itemId,
-            { completed },
-          );
-          setSettledToggles((count) => count + 1);
-          return result;
+          try {
+            return await setChecklistItemCompletionAction(
+              workspaceId,
+              boardId,
+              cardId,
+              itemId,
+              { completed },
+            );
+          } finally {
+            setSettledToggles((count) => count + 1);
+          }
         },
         () => {
           setCompleted(!completed);
