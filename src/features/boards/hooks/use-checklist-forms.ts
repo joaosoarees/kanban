@@ -23,6 +23,16 @@ function noCard(message: string): ActionError {
   return { status: "error", message };
 }
 
+function isFocusFreeFor(form: HTMLFormElement | null) {
+  const focused = document.activeElement;
+  return (
+    focused === null ||
+    focused === document.body ||
+    focused.getAttribute("role") === "dialog" ||
+    form?.contains(focused) === true
+  );
+}
+
 type ChecklistFormsOptions = {
   workspaceId: string;
   boardId: string;
@@ -46,6 +56,8 @@ export function useChecklistForms({
   const [formsCardId, setFormsCardId] = useState(cardId);
   const refocusAddButton = useRef(false);
   const refocusTextOf = useRef<string | null>(null);
+  const addFormRef = useRef<HTMLFormElement>(null);
+  const editFormRef = useRef<HTMLFormElement>(null);
 
   if (formsCardId !== cardId) {
     setFormsCardId(cardId);
@@ -69,10 +81,12 @@ export function useChecklistForms({
     failure: CREATE_FAILED,
     onSuccess: ({ id }, values) => {
       checklist.added({ id, text: values.text, completed: false });
-      if (checklist.items.length + 1 >= MAX_CHECKLIST_ITEMS) {
-        refocusTextOf.current = id;
+      if (isFocusFreeFor(addFormRef.current)) {
+        if (checklist.items.length + 1 >= MAX_CHECKLIST_ITEMS) {
+          refocusTextOf.current = id;
+        }
+        add.form.setFocus("text");
       }
-      add.form.setFocus("text");
       add.form.reset({ text: "" });
     },
     onError: (error) => {
@@ -99,7 +113,9 @@ export function useChecklistForms({
     onSuccess: (_data, values) => {
       if (editingId !== null) {
         checklist.renamed(editingId, values.text);
-        refocusTextOf.current = editingId;
+        if (isFocusFreeFor(editFormRef.current)) {
+          refocusTextOf.current = editingId;
+        }
       }
       setEditingId(null);
     },
@@ -175,6 +191,7 @@ export function useChecklistForms({
     },
     add: {
       ...add,
+      formRef: addFormRef,
       isOpen: isAdding,
       buttonRef: (node: HTMLButtonElement | null) => {
         if (node !== null && refocusAddButton.current) {
@@ -190,6 +207,7 @@ export function useChecklistForms({
     },
     edit: {
       ...edit,
+      formRef: editFormRef,
       itemId: editingId,
       nextItem: nextEdit,
       start: (item: ChecklistEntry) => {

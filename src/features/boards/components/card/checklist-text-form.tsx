@@ -23,7 +23,7 @@ type TextFormProps = {
 };
 
 export function ChecklistTextForm({
-  form: { form, submit, isPending },
+  form: { form, submit, isPending, formRef },
   label,
   submitLabel,
   pendingLabel,
@@ -49,6 +49,7 @@ export function ChecklistTextForm({
 
   return (
     <form
+      ref={formRef}
       onSubmit={submit}
       noValidate
       className="flex min-w-0 flex-1 flex-col gap-1.5 py-0.5"
