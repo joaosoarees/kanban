@@ -63,7 +63,9 @@ export async function setChecklistItemCompletionAction(
 
     const updated = await tx.$queryRaw<{ text: string }[]>`
       UPDATE checklist_items
-      SET "completedAt" = CASE WHEN ${completed}::boolean THEN now() END
+      SET "completedAt" = CASE
+        WHEN ${completed}::boolean THEN GREATEST(now(), "createdAt")
+      END
       WHERE id = ${itemRef.data}::uuid
       RETURNING text
     `;

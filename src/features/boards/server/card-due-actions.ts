@@ -106,7 +106,9 @@ export async function setCardCompletionAction(
 
     await tx.$executeRaw`
       UPDATE cards
-      SET "completedAt" = CASE WHEN ${completed}::boolean THEN now() END
+      SET "completedAt" = CASE
+        WHEN ${completed}::boolean THEN GREATEST(now(), "createdAt")
+      END
       WHERE id = ${ref.cardId}::uuid
     `;
     await recordActivity(tx, actor.userId, ref.cardId, {
