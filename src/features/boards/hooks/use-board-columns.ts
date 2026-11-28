@@ -18,6 +18,8 @@ export type BoardCard = {
   dueOn: string | null;
   completed: boolean;
   commentCount: number;
+  checklistTotal: number;
+  checklistDone: number;
 };
 
 export type BoardColumn = {
@@ -50,7 +52,7 @@ export function useBoardColumns(
     (current, update: ColumnsUpdate) =>
       typeof update === "function" ? update(current) : update,
   );
-  const [, startTransition] = useTransition();
+  const [isSaving, startTransition] = useTransition();
 
   const updateCard = ({ cardId, change, write, failure }: CardUpdate) => {
     startTransition(async () => {
@@ -132,5 +134,5 @@ export function useBoardColumns(
     }
   };
 
-  return { columns, move, moveCard, commitCardMove, updateCard };
+  return { columns, isSaving, move, moveCard, commitCardMove, updateCard };
 }

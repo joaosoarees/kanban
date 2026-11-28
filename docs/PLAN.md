@@ -279,28 +279,38 @@ Comment (id, cardId, authorId, body, createdAt, editedAt?)
 
 ## Checklist no card (fatia 20)
 
+- As fatias 20 e 21 formam um pacote, como as 15 a 18: os PRs entram na branch `release/slices-20-21`, com o `check` do CI verde e merge por merge commit, e ela vai para a `main` de uma vez no fim, com um único deploy. Antes desse merge, uma auditoria da release inteira contra as skills (`auditing-code-against-skills`), primeiro só leitura, com as correções em PRs pequenos para a release.
 - Um checklist por card, sem nome: os itens ficam direto no card. Vários checklists nomeados ficam de fora até um card pedir.
-- O item tem texto puro de até 200 caracteres, posição e `completed_at`. Concluir um item não conclui o card, e concluir o card não mexe nos itens.
+- O item tem texto puro de até 200 caracteres, posição e `completedAt`. Concluir um item não conclui o card, e concluir o card não mexe nos itens.
+- O `completedAt` do item e o do card nunca ficam antes do `createdAt`: o UPDATE grava `GREATEST(now(), "createdAt")`. O `createdAt` vem do relógio do app, que o Prisma usa ao criar a linha, e o `now()` vem do relógio do banco; sem isso, com os dois em máquinas diferentes, concluir logo depois de criar poderia violar o `CHECK`. A edição de comentário já fazia o mesmo com o `editedAt`.
 - Até 50 itens por card, contados sob o lock do card: nenhuma constraint conta linhas, e sem o lock duas requisições juntas passariam do limite.
+- O lock do card (`lockCard`) trava a linha só pelo id e confere quadro e workspace numa segunda leitura. Com `JOIN` no `SELECT ... FOR NO KEY UPDATE`, quando outra transação movia o card de coluna e commitava durante a espera, o PostgreSQL reexaminava a linha contra a coluna antiga e não devolvia nada, e a action respondia que o card não existia mais.
+- As transações das actions de card, checklist e etiqueta passam por `transact` (`@/server/transaction`), que repete a transação inteira, até três vezes, quando o PostgreSQL a aborta por deadlock (`40P01`) ou conflito de escrita (`40001`). Numa consulta crua o Prisma entrega esses casos como `P2010`, não `P2034`, então o predicado lê o código pelo `cause` do adaptador. As outras features ainda chamam `db.$transaction` direto.
+- O evento de conclusão de item guarda o texto que o próprio `UPDATE` devolveu (`RETURNING text`): editar o texto não pega o lock do card, e o texto lido antes podia estar velho.
 - Qualquer membro cria, edita, marca, reordena e exclui itens. Criar e editar o texto vão pelo `useActionForm` e aparecem quando a action termina, sem ser otimistas, para o texto não sumir numa falha, como nos comentários. Marcar, reordenar e excluir chamam `runAction` e salvam na hora, de forma otimista e idempotente, como as etiquetas. A posição usa a mesma chave de ordenação dos cards, com `COLLATE "C"` na migration.
-- O card no quadro mostra "3/5" quando tem itens, sem coluna de contador: a tabela é pequena, e um contador cobraria em toda escrita. O total vem do `_count` na consulta do quadro; os concluídos, de um `groupBy` por `cardId` com `completedAt` preenchido, porque o `_count` conta cada relação uma vez só.
+- O card no quadro mostra "3/5" quando tem itens, sem coluna de contador: a tabela é pequena, e um contador cobraria em toda escrita. A consulta do quadro, que já é SQL, conta o total e os concluídos numa subconsulta `LATERAL` por card, com `count(*) FILTER (WHERE "completedAt" IS NOT NULL)`.
 - Skills: `modeling-entity-relationships` (1:N com cascata, limite entre linhas sob lock), `precomputed-counters` (por que não ter contador), `prisma-schema-and-migrations`, `react-query-optimistic-updates`, `motion-reorder`, `craft`.
 
 ```
-ChecklistItem (id, cardId, text, position, completedAt?)
+ChecklistItem (id, cardId, text, position, completedAt?, createdAt)
   @@unique([cardId, position]), card onDelete: Cascade
-  CHECK (char_length(text) BETWEEN 1 AND 200)
+  CHECK do texto: com algo visível, sem espaço nas pontas, uma linha, até 200 caracteres
+  CHECK (completedAt >= createdAt)
 ```
 
 ## Histórico do card (fatia 21)
 
-- O histórico é gravado pelas actions, não por trigger: o banco não sabe quem fez a mudança sem passar o usuário por `set_config` em toda transação, e as escritas do card já passam pelas actions de `boards/server`. Um `recordActivity(tx, …)` grava o evento na mesma transação da escrita.
+- O histórico é gravado pelas actions, não por trigger: o banco não sabe quem fez a mudança sem passar o usuário por `set_config` em toda transação, e as escritas do card já passam pelas actions de `boards/server`. Um `recordActivity(tx, actorId, …)` grava o evento na mesma transação da escrita e lê o nome de quem fez a mudança pelo `tx`: o `cache()` do React não vale dentro de uma Server Action, então um `requireUser()` ali faria a consulta em outra conexão, com a transação segurando as travas.
 - Entram: card criado, movido de coluna, título alterado, descrição editada (sem o texto), prazo definido ou removido, concluído ou reaberto, responsável trocado, etiqueta adicionada ou removida e item do checklist concluído ou reaberto.
 - Ficam de fora: reordenar dentro da mesma coluna e os comentários, que já têm a lista deles.
 - Uma action idempotente que não muda nada, como reaplicar uma etiqueta que o card já tem, não grava evento.
+- Tirar uma etiqueta do card trava o quadro, como pôr a etiqueta e excluí-la do quadro: sem essa trava, tirar e excluir ao mesmo tempo gravavam o evento de remoção duas vezes. O evento só é gravado quando a linha foi de fato apagada.
 - O evento guarda um retrato do que mudou (nomes de colunas, etiquetas e pessoas na hora), para o histórico não mudar quando algo é renomeado ou excluído depois. O formato de `data` é uma união discriminada por `type`, validada com Zod em `lib/`.
 - O retrato guarda também o nome de quem fez a mudança, então o evento continua com o nome mesmo se a conta deixar de existir e o `actorId` virar nulo. Quem sai do workspace deixa os eventos. Os eventos caem com o card.
-- O histórico carrega quando o diálogo abre, fora da consulta do quadro: os 30 mais recentes, e "Ver anteriores" busca mais com cursor pelo id (uuid v7), como os comentários. Se ele aparece junto com os comentários ou numa seção à parte, o `craft` decide nas telas.
+- O histórico carrega na primeira vez que a aba "Histórico" abre, fora da consulta do quadro: os 30 mais recentes, e "Ver anteriores" busca mais com cursor pelo id (uuid v7), como os comentários. Ele fica numa aba ao lado dos comentários (decisão das telas, no `DESIGN.md`).
+- A aba recarrega depois de cada escrita feita no diálogo que grava evento. As escritas do quadro avisam pelo fim da transição. As que não passam por ela avisam por contadores de escrita concluída: o toggle de item do checklist, salvar a descrição e excluir uma etiqueta do quadro. O contador do toggle sobe também quando a chamada falha, porque a resposta pode se perder depois de o servidor gravar o evento. Comparar valores não serve de sinal: dois toggles seguidos deixam a contagem de concluídos igual, e uma descrição ou etiqueta mudada por outra sessão deixa a cópia local igual depois de um evento gravado. O renomear é a exceção e avisa pelo título: o editor não envia um título igual ao da tela e o servidor não grava evento quando o título é igual ao guardado, então um renomear gravado sempre muda o título. Reordenar ou excluir item não grava evento; excluir um item concluído ainda recarrega uma vez, porque muda a contagem de concluídos do quadro.
+- As páginas do histórico são mescladas na ordem que o servidor devolveu, e a lacuna entre a página nova e o que já estava carregado é testada por pertencimento, não comparando ids: o cliente não depende da chave do cursor.
+- Um 404 das rotas do checklist e do histórico fecha o diálogo como card excluído; um 401 também atualiza a página, e o redirecionamento de login assume.
 - Skills: `postgres-triggers` (por que não trigger), `modeling-entity-relationships`, `sql-cursor-pagination`, `prisma-schema-and-migrations`, `craft`.
 
 ```

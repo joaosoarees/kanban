@@ -27,6 +27,12 @@ export const COMMENT_GONE: ActionError = {
   gone: true,
 };
 
+export const CHECKLIST_ITEM_GONE: ActionError = {
+  status: "error",
+  message: "Esse item não existe mais. O card foi atualizado.",
+  gone: true,
+};
+
 export function parseCardRef(boardId: unknown, cardId: unknown) {
   const board = z.uuid().safeParse(boardId);
   const card = z.uuid().safeParse(cardId);
@@ -54,4 +60,25 @@ export async function lockBoard(
     FOR UPDATE
   `;
   return locked.length === 0 ? null : id.data;
+}
+
+export async function lockCard(
+  tx: Prisma.TransactionClient,
+  workspaceId: string,
+  ref: { boardId: string; cardId: string },
+) {
+  const locked = await tx.$queryRaw<{ id: string }[]>`
+    SELECT id FROM cards WHERE id = ${ref.cardId}::uuid FOR NO KEY UPDATE
+  `;
+  if (locked.length === 0) {
+    return false;
+  }
+  const card = await tx.card.findUnique({
+    where: {
+      id: ref.cardId,
+      column: { boardId: ref.boardId, board: { workspaceId } },
+    },
+    select: { id: true },
+  });
+  return card !== null;
 }

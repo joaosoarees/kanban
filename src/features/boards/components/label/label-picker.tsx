@@ -24,9 +24,9 @@ import type {
 import { MAX_LABELS_PER_CARD } from "@/features/boards/lib/label-schemas";
 import {
   addCardLabelAction,
-  deleteLabelAction,
   removeCardLabelAction,
-} from "@/features/boards/server/label-actions";
+} from "@/features/boards/server/card-label-actions";
+import { deleteLabelAction } from "@/features/boards/server/label-actions";
 import { cardsLabel } from "@/lib/card-count";
 
 const TOGGLE_FAILED = "Não foi possível salvar a etiqueta. Tente de novo.";
@@ -46,6 +46,7 @@ type LabelPickerProps = {
   card: BoardCard;
   columns: BoardColumn[];
   onUpdateCard: (update: CardUpdate) => void;
+  onLabelDeleted: () => void;
 };
 
 export function LabelPicker({
@@ -54,6 +55,7 @@ export function LabelPicker({
   card,
   columns,
   onUpdateCard,
+  onLabelDeleted,
 }: LabelPickerProps) {
   const { labels } = useBoardMeta();
   const [isOpen, setIsOpen] = useState(false);
@@ -174,6 +176,7 @@ export function LabelPicker({
                   deleteTarget.id,
                 );
                 if (result.status === "success") {
+                  onLabelDeleted();
                   startTransition(() => {
                     setIsDeleteOpen(false);
                     setDraft(null);

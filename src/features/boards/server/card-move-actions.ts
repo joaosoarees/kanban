@@ -8,6 +8,7 @@ import {
   COLUMN_GONE,
   lockBoard,
 } from "@/features/boards/server/access";
+import { recordActivity } from "@/features/boards/server/activity";
 import {
   loadActorAllowedTo,
   revalidateWorkspace,
@@ -18,7 +19,7 @@ import {
   type ActionError,
   type ActionResult,
 } from "@/lib/action-result";
-import { db } from "@/server/db";
+import { transact } from "@/server/transaction";
 
 const BOARD_CHANGED: ActionError = {
   status: "error",
@@ -41,7 +42,7 @@ export async function moveCardAction(
   }
   const { cardId, columnId, previousCardId } = parsed.data;
 
-  const failure = await db.$transaction(async (tx) => {
+  const failure = await transact(async (tx) => {
     const lockedBoardId = await lockBoard(tx, actor.workspaceId, boardId);
     if (lockedBoardId === null) {
       return BOARD_GONE;
@@ -49,7 +50,7 @@ export async function moveCardAction(
 
     const card = await tx.card.findUnique({
       where: { id: cardId, column: { boardId: lockedBoardId } },
-      select: { id: true },
+      select: { columnId: true, column: { select: { name: true } } },
     });
     if (!card) {
       return CARD_GONE;
@@ -59,6 +60,7 @@ export async function moveCardAction(
       where: { id: columnId, boardId: lockedBoardId },
       select: {
         id: true,
+        name: true,
         cards: {
           orderBy: { position: "asc" },
           select: { id: true, position: true },
@@ -78,6 +80,13 @@ export async function moveCardAction(
       where: { id: cardId },
       data: { columnId: column.id, position },
     });
+    if (card.columnId !== column.id) {
+      await recordActivity(tx, actor.userId, cardId, {
+        type: "CARD_MOVED",
+        from: card.column.name,
+        to: column.name,
+      });
+    }
     return null;
   });
 
