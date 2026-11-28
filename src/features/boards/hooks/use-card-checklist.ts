@@ -215,8 +215,8 @@ export function useCardChecklist({
         current.map((item) => (item.id === itemId ? { ...item, text } : item)),
       );
     },
-    reload: (message: string) => {
-      setNotice({ tone: "info", message });
+    reload: (message?: string) => {
+      setNotice(message === undefined ? null : { tone: "info", message });
       requestList();
     },
     toggle: (itemId: string, completed: boolean) => {

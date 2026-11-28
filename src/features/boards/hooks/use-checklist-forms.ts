@@ -90,8 +90,12 @@ export function useChecklistForms({
       add.form.reset({ text: "" });
     },
     onError: (error) => {
+      const wasRefused =
+        error.fieldErrors === undefined && error.message !== CREATE_FAILED;
       if (error.gone === true) {
         checklist.reload(error.message);
+      } else if (wasRefused) {
+        checklist.reload();
       }
     },
   });
