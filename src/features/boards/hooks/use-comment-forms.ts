@@ -1,7 +1,6 @@
 "use client";
 
 import { useEffect, useLayoutEffect, useRef, useState } from "react";
-import { useWatch } from "react-hook-form";
 import { toast } from "sonner";
 import type { CardCommentsState } from "@/features/boards/hooks/use-card-comments";
 import { commentSchema } from "@/features/boards/lib/comment-schemas";
@@ -37,6 +36,7 @@ export function useCommentForms({
 }: CommentFormsOptions) {
   const [editingId, setEditingId] = useState<string | null>(null);
   const [nextEdit, setNextEdit] = useState<CardComment | null>(null);
+  const [hasDraft, setHasDraft] = useState(false);
   const composerFieldRef = useRef<HTMLTextAreaElement>(null);
   const composerFocusFrame = useRef(0);
   const refocusEditOf = useRef<string | null>(null);
@@ -115,13 +115,20 @@ export function useCommentForms({
     }
   }, [cardId, composerForm, editForm]);
 
-  const composerBody = useWatch({
-    control: composer.form.control,
-    name: "body",
-  });
-  const editBody = useWatch({ control: edit.form.control, name: "body" });
+  useEffect(
+    () =>
+      composerForm.subscribe({
+        name: "body",
+        exact: true,
+        formState: { values: true },
+        callback: ({ values }) => {
+          setHasDraft(hasVisibleText(values.body));
+        },
+      }),
+    [composerForm],
+  );
+
   const { isDirty: isEditChanged } = edit.form.formState;
-  const hasDraft = hasVisibleText(composerBody);
   const hasEdit = editingId !== null && isEditChanged;
   const unsaved = hasDraft
     ? hasEdit
@@ -152,14 +159,12 @@ export function useCommentForms({
     },
     composer: {
       ...composer,
-      body: composerBody,
       hasDraft,
       fieldRef: composerFieldRef,
       focus: focusComposer,
     },
     edit: {
       ...edit,
-      body: editBody,
       commentId: editingId,
       nextComment: nextEdit,
       start: (comment: CardComment) => {

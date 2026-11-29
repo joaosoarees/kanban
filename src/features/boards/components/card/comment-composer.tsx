@@ -1,5 +1,6 @@
 "use client";
 
+import { useWatch } from "react-hook-form";
 import { primaryButton } from "@/components/button-styles";
 import { PendingButton } from "@/components/pending-button";
 import type { CommentFormsState } from "@/features/boards/hooks/use-comment-forms";
@@ -15,11 +16,14 @@ const KBD =
   "rounded-sm border border-b-2 px-1 font-sans text-xs text-fg-secondary";
 
 export function CommentComposer({ cardId, composer }: CommentComposerProps) {
-  const { form, submit, isPending, body, hasDraft, fieldRef } = composer;
+  const { form, submit, isPending, hasDraft, fieldRef } = composer;
+  const body = useWatch({ control: form.control, name: "body" });
   const { errors } = form.formState;
   const field = form.register("body", {
     onChange: () => {
-      form.clearErrors("root");
+      if (errors.root !== undefined) {
+        form.clearErrors("root");
+      }
     },
   });
 
