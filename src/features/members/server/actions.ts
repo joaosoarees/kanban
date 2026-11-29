@@ -2,6 +2,7 @@
 
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
+import { recordActivities } from "@/features/boards/server/activity";
 import {
   changeRoleSchema,
   removeMemberSchema,
@@ -30,6 +31,7 @@ const MEMBER_CHANGED: ActionError = {
 
 async function removeMembership(
   tx: Prisma.TransactionClient,
+  actorId: string,
   target: { workspaceId: string; userId: string; role: Role },
 ) {
   const { workspaceId, userId } = target;
@@ -45,10 +47,23 @@ async function removeMembership(
     return MEMBER_CHANGED;
   }
 
-  await tx.card.updateMany({
+  const unassigned = await tx.card.updateManyAndReturn({
     where: { assigneeId: userId, column: { board: { workspaceId } } },
     data: { assigneeId: null },
+    select: { id: true },
   });
+  if (unassigned.length > 0) {
+    const member = await tx.user.findUniqueOrThrow({
+      where: { id: userId },
+      select: { name: true },
+    });
+    await recordActivities(
+      tx,
+      actorId,
+      unassigned.map(({ id }) => id),
+      { type: "ASSIGNEE_CHANGED", from: member.name, to: null },
+    );
+  }
   await tx.invite.deleteMany({ where: { workspaceId, invitedById: userId } });
   return null;
 }
@@ -139,7 +154,7 @@ export async function removeMemberAction(
     if (denied) {
       return denied;
     }
-    return removeMembership(tx, {
+    return removeMembership(tx, actor.userId, {
       workspaceId: actor.workspaceId,
       userId,
       role: target.role,
@@ -167,7 +182,7 @@ export async function leaveWorkspaceAction(
     if (!current) {
       return null;
     }
-    return removeMembership(tx, {
+    return removeMembership(tx, actor.userId, {
       workspaceId: actor.workspaceId,
       userId: actor.userId,
       role: current.role,
