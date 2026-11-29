@@ -280,6 +280,7 @@ Comment (id, cardId, authorId, body, createdAt, editedAt?)
 ## Checklist no card (fatia 20)
 
 - As fatias 20 e 21 formam um pacote, como as 15 a 18: os PRs entram na branch `release/slices-20-21`, com o `check` do CI verde e merge por merge commit, e ela vai para a `main` de uma vez no fim, com um único deploy. Antes desse merge, uma auditoria da release inteira contra as skills (`auditing-code-against-skills`), primeiro só leitura, com as correções em PRs pequenos para a release.
+- A release entrou na `main` pelo PR #135, depois de cinco rodadas de auditoria e revisão, com as correções nos PRs #114 a #134. Ficaram abertos, para decidir depois, os itens listados no corpo do PR #135.
 - Um checklist por card, sem nome: os itens ficam direto no card. Vários checklists nomeados ficam de fora até um card pedir.
 - O item tem texto puro de até 200 caracteres, posição e `completedAt`. Concluir um item não conclui o card, e concluir o card não mexe nos itens.
 - O `completedAt` do item e o do card nunca ficam antes do `createdAt`: o UPDATE grava `GREATEST(now(), "createdAt")`. O `createdAt` vem do relógio do app, que o Prisma usa ao criar a linha, e o `now()` vem do relógio do banco; sem isso, com os dois em máquinas diferentes, concluir logo depois de criar poderia violar o `CHECK`. A edição de comentário já fazia o mesmo com o `editedAt`.
@@ -345,5 +346,5 @@ CardActivity (id, cardId, actorId?, type, data Json, createdAt)
 17. [x] Prazo no card
 18. [x] Comentários no card
 19. [x] Deploy sem queda
-20. [ ] Checklist no card
-21. [ ] Histórico do card
+20. [x] Checklist no card
+21. [x] Histórico do card
