@@ -15,7 +15,7 @@ import {
   invalidFields,
   type ActionResult,
 } from "@/lib/action-result";
-import { db } from "@/server/db";
+import { transact } from "@/server/transaction";
 
 const DEFAULT_COLUMNS = ["A fazer", "Fazendo", "Feito"];
 
@@ -34,7 +34,7 @@ export async function createBoardAction(
   }
 
   const positions = initialPositions(DEFAULT_COLUMNS.length);
-  const created = await db.$transaction(async (tx) => {
+  const created = await transact(async (tx) => {
     const denied = await recheckActor(tx, actor, "manageBoards");
     if (denied) {
       return denied;
@@ -81,7 +81,7 @@ export async function renameBoardAction(
     return invalidFields(parsed.error);
   }
 
-  const refused = await db.$transaction(async (tx) => {
+  const refused = await transact(async (tx) => {
     const denied = await recheckActor(tx, actor, "manageBoards");
     if (denied) {
       return denied;
@@ -111,7 +111,7 @@ export async function deleteBoardAction(
     return BOARD_GONE;
   }
 
-  const refused = await db.$transaction(async (tx) => {
+  const refused = await transact(async (tx) => {
     const denied = await recheckActor(tx, actor, "manageBoards");
     if (denied) {
       return denied;
