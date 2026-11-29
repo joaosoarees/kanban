@@ -91,7 +91,7 @@ export function CardDialog({
     cardId,
     checklist,
   });
-  const comments = useCardComments(workspaceId, boardId, cardId);
+  const comments = useCardComments(workspaceId, boardId, cardId, refreshBoard);
   const commentForms = useCommentForms({
     workspaceId,
     boardId,
