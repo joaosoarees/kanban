@@ -1,6 +1,7 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useLayoutEffect, useRef, useState } from "react";
+import { useWatch } from "react-hook-form";
 import { toast } from "sonner";
 import { primaryButton } from "@/components/button-styles";
 import { ConfirmDialog } from "@/components/confirm-dialog";
@@ -37,23 +38,32 @@ function CommentEditor({
   comment: CardComment;
   edit: CommentFormsState["edit"];
 }) {
-  const { form, submit, isPending, body, cancel } = edit;
+  const { form, submit, isPending, cancel } = edit;
+  const body = useWatch({ control: form.control, name: "body" });
   const { errors } = form.formState;
 
   const field = form.register("body", {
     onChange: () => {
-      form.clearErrors("root");
+      if (errors.root !== undefined) {
+        form.clearErrors("root");
+      }
     },
   });
 
-  useEffect(() => {
-    form.setFocus("body");
-  }, [form]);
+  const fieldRef = useRef<HTMLTextAreaElement | null>(null);
+
+  useLayoutEffect(() => {
+    fieldRef.current?.focus();
+  }, []);
 
   return (
     <form onSubmit={submit} noValidate className="mt-1 [grid-area:body]">
       <CommentField
         {...field}
+        ref={(element) => {
+          field.ref(element);
+          fieldRef.current = element;
+        }}
         value={body}
         aria-label="Editar o comentário"
         messageId={`${comment.id}-edit-message`}

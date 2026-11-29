@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useEffectEvent, useRef, useState } from "react";
 import * as z from "zod";
 import { newestFirst, withPage } from "@/features/boards/lib/comment-list";
 import type {
@@ -35,7 +35,7 @@ type OlderStatus = "idle" | "loading" | "failed";
 async function fetchCommentPage(
   url: string,
   before: string | null,
-): Promise<CommentPage | null> {
+): Promise<CommentPage | "gone" | null> {
   const query =
     before === null ? "" : `?${new URLSearchParams({ before }).toString()}`;
   try {
@@ -43,6 +43,9 @@ async function fetchCommentPage(
       cache: "no-store",
       redirect: "error",
     });
+    if (response.status === 401 || response.status === 404) {
+      return "gone";
+    }
     if (!response.ok) {
       return null;
     }
@@ -58,6 +61,7 @@ export function useCardComments(
   workspaceId: string,
   boardId: string,
   cardId: string | null,
+  onCardGone: () => void,
 ) {
   const url =
     cardId === null
@@ -70,6 +74,7 @@ export function useCardComments(
   const [loadedUrl, setLoadedUrl] = useState(url);
   const removedIds = useRef(new Set<string>());
   const currentUrl = useRef(url);
+  const cardGone = useEffectEvent(onCardGone);
 
   if (loadedUrl !== url) {
     setLoadedUrl(url);
@@ -92,7 +97,10 @@ export function useCardComments(
       if (ignore) {
         return;
       }
-      if (page === null) {
+      if (page === "gone") {
+        cardGone();
+      }
+      if (page === null || page === "gone") {
         setStatus("failed");
         return;
       }
@@ -126,7 +134,10 @@ export function useCardComments(
       if (currentUrl.current !== url) {
         return;
       }
-      if (page === null) {
+      if (page === "gone") {
+        onCardGone();
+      }
+      if (page === null || page === "gone") {
         setOlder("failed");
         return;
       }

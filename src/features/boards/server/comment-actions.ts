@@ -23,6 +23,7 @@ import {
   type ActionResult,
 } from "@/lib/action-result";
 import { db } from "@/server/db";
+import { transact } from "@/server/transaction";
 import { isForeignKeyViolation } from "@/server/prisma-errors";
 
 function cardScope(
@@ -151,7 +152,7 @@ export async function deleteCommentAction(
     return COMMENT_GONE;
   }
 
-  const result = await db.$transaction(async (tx): Promise<ActionResult> => {
+  const result = await transact(async (tx): Promise<ActionResult> => {
     const comment = await tx.comment.findUnique({
       where: { id: id.data, card: cardScope(ref, actor.workspaceId) },
       select: { authorId: true },

@@ -24,6 +24,7 @@ import {
   type ActionResult,
 } from "@/lib/action-result";
 import { db } from "@/server/db";
+import { transact } from "@/server/transaction";
 
 async function lockBoardColumns(
   tx: Prisma.TransactionClient,
@@ -67,7 +68,7 @@ export async function createColumnAction(
     return invalidFields(parsed.error);
   }
 
-  const column = await db.$transaction(async (tx) => {
+  const column = await transact(async (tx) => {
     const board = await lockBoardColumns(tx, actor.workspaceId, boardId);
     if (!board) {
       return null;
@@ -135,7 +136,7 @@ export async function deleteColumnAction(
     return COLUMN_GONE;
   }
 
-  await db.$transaction(async (tx) => {
+  await transact(async (tx) => {
     const board = await lockBoardColumns(tx, actor.workspaceId, ref.boardId);
     if (board) {
       await tx.column.deleteMany({
@@ -163,7 +164,7 @@ export async function moveColumnAction(
     return INVALID;
   }
 
-  const failure = await db.$transaction(async (tx) => {
+  const failure = await transact(async (tx) => {
     const board = await lockBoardColumns(tx, actor.workspaceId, boardId);
     if (!board) {
       return BOARD_GONE;
