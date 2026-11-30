@@ -115,7 +115,7 @@ export function CardDialog({
     comments,
   });
 
-  const uploading = uploads.active.map(({ name }) => name);
+  const uploading = uploads.cancellable.map(({ name }) => name);
   const unsavedCount = [
     description.isDirty,
     checklistForms.isDirty,

@@ -165,7 +165,7 @@ export function useAttachmentUploads({
         update(row.localId, { loaded });
       },
     });
-    if (sent !== "sent") {
+    if (sent !== "sent" || wasAborted(signal)) {
       cancelOnServer(ref, attachmentId);
       if (sent === "failed") {
         fail(row.localId, SEND_FAILED, true);
@@ -228,6 +228,9 @@ export function useAttachmentUploads({
   return {
     rows,
     active: rows.filter(({ phase }) => phase !== "failed"),
+    cancellable: rows.filter(
+      ({ phase }) => phase === "waiting" || phase === "sending",
+    ),
     start: (files: { file: File; name: string }[]) => {
       const added = files.map(({ file, name }): UploadRow => ({
         localId: crypto.randomUUID(),
