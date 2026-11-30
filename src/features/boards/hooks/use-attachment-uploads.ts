@@ -79,6 +79,7 @@ export function useAttachmentUploads({
   const [rowsCardId, setRowsCardId] = useState(cardId);
   const controllers = useRef(new Map<string, AbortController>());
   const limiter = useRef(createLimiter(MAX_PARALLEL));
+  const lastLocalId = useRef(0);
 
   if (rowsCardId !== cardId) {
     setRowsCardId(cardId);
@@ -239,15 +240,18 @@ export function useAttachmentUploads({
       ({ phase }) => phase === "waiting" || phase === "sending",
     ),
     start: (files: { file: File; name: string }[]) => {
-      const added = files.map(({ file, name }): UploadRow => ({
-        localId: crypto.randomUUID(),
-        file,
-        name,
-        phase: "waiting",
-        loaded: 0,
-        message: null,
-        canRetry: false,
-      }));
+      const added = files.map(({ file, name }): UploadRow => {
+        lastLocalId.current += 1;
+        return {
+          localId: String(lastLocalId.current),
+          file,
+          name,
+          phase: "waiting",
+          loaded: 0,
+          message: null,
+          canRetry: false,
+        };
+      });
       setRows((current) => [...current, ...added]);
       for (const row of added) {
         void run(row);
