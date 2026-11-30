@@ -8,6 +8,7 @@ import { AttachmentItem } from "@/features/boards/components/card/attachment-ite
 import { AttachmentUploadItem } from "@/features/boards/components/card/attachment-upload-item";
 import type { AttachmentUploadsState } from "@/features/boards/hooks/use-attachment-uploads";
 import type { CardAttachmentsState } from "@/features/boards/hooks/use-card-attachments";
+import { useFocusAfterRemove } from "@/features/boards/hooks/use-focus-after-remove";
 import { useToday } from "@/features/boards/hooks/use-today";
 import { chooseAttachments } from "@/features/boards/lib/attachment-display";
 import {
@@ -34,6 +35,9 @@ export function CardAttachments({
   const today = useToday();
   const inputRef = useRef<HTMLInputElement>(null);
   const { items, status, notice } = attachments;
+  const { listRef, fallbackRef, keepFocusFrom, forget } = useFocusAfterRemove(
+    items.length + uploads.rows.length,
+  );
   const isLoaded = status === "ready" || status === "reloading";
   const count = isLoaded ? items.length : knownCount;
   const freeSlots = MAX_ATTACHMENTS - items.length - uploads.active.length;
@@ -114,8 +118,8 @@ export function CardAttachments({
       )}
 
       {(items.length > 0 || uploads.rows.length > 0) && (
-        <ul className="flex flex-col gap-0.5">
-          {items.map((attachment) => (
+        <ul ref={listRef} className="flex flex-col gap-0.5">
+          {items.map((attachment, index) => (
             <AttachmentItem
               key={attachment.id}
               attachment={attachment}
@@ -130,20 +134,29 @@ export function CardAttachments({
               onDownload={() => {
                 void attachments.download(attachment);
               }}
-              onDelete={async () => attachments.remove(attachment)}
+              onDelete={async () => {
+                keepFocusFrom(index);
+                const result = await attachments.remove(attachment);
+                if (result.status === "error") {
+                  forget();
+                }
+                return result;
+              }}
             />
           ))}
-          {uploads.rows.map((row) => (
+          {uploads.rows.map((row, index) => (
             <AttachmentUploadItem
               key={row.localId}
               row={row}
               onCancel={() => {
+                keepFocusFrom(items.length + index);
                 uploads.cancel(row.localId);
               }}
               onRetry={() => {
                 uploads.retry(row.localId);
               }}
               onDismiss={() => {
+                keepFocusFrom(items.length + index);
                 uploads.dismiss(row.localId);
               }}
             />
@@ -153,6 +166,7 @@ export function CardAttachments({
 
       <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
         <Button
+          ref={fallbackRef}
           type="button"
           variant="ghost"
           disabled={!isLoaded || isFull}
