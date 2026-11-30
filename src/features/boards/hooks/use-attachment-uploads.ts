@@ -202,7 +202,7 @@ export function useAttachmentUploads({
         (await settleLostConfirm(ref, row.localId, attachmentId, signal)) ===
         "missing"
       ) {
-        fail(row.localId, SEND_FAILED, true);
+        fail(row.localId, SEND_FAILED, true, attachmentId);
       }
       return;
     }
