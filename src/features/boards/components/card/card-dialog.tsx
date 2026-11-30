@@ -1,7 +1,7 @@
 "use client";
 
 import { useRouter } from "next/navigation";
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useEffectEvent, useRef, useState } from "react";
 import { toast } from "sonner";
 import { ConfirmDialog } from "@/components/confirm-dialog";
 import { Dialog, DialogContent } from "@/components/ui/dialog";
@@ -125,11 +125,24 @@ export function CardDialog({
   const isDirty = unsavedCount > 0;
   const isLeaving = cardId !== null && requestedId !== cardId && isDirty;
 
+  const isAbandoned = isDiscarding && !isDirty;
+  const closeAbandoned = useEffectEvent(close);
+
   useUnsavedChangesWarning(uploading.length > 0);
 
   if (requestedId !== shownId && !isLeaving) {
     setShownId(requestedId);
   }
+
+  if (discardingId !== null && discardingId !== cardId) {
+    setDiscardingId(null);
+  }
+
+  useEffect(() => {
+    if (isAbandoned) {
+      closeAbandoned();
+    }
+  }, [isAbandoned]);
 
   useEffect(() => {
     if (shownId === null) {
@@ -207,7 +220,7 @@ export function CardDialog({
         />
 
         <ConfirmDialog
-          open={isDiscarding || isLeaving}
+          open={(isDiscarding && isDirty) || isLeaving}
           onOpenChange={(open) => {
             if (open) {
               return;
