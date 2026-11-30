@@ -46,15 +46,19 @@ Mudanças no `compose.prod.yaml` não entram pelo CI. Depois do merge, faça o r
 
 Na Application, todas só de runtime, para não virarem build args:
 
-| Variável                                     | Origem                                                                                                  |
-| -------------------------------------------- | ------------------------------------------------------------------------------------------------------- |
-| `DATABASE_URL`                               | `postgresql://kanban:<SERVICE_PASSWORD_POSTGRES>@kanban-postgres:5432/kanban?schema=public`             |
-| `SESSION_SECRET`                             | `openssl rand -base64 32`; trocar derruba todas as sessões                                              |
-| `EMAIL_CODE_SECRET`                          | `openssl rand -base64 32`; chave do HMAC dos códigos por e-mail; trocar invalida os códigos já enviados |
-| `APP_URL`                                    | o endereço público, usado nos links dos e-mails                                                         |
-| `MAIL_FROM`                                  | remetente dos e-mails do app, num endereço do domínio verificado no SES                                 |
-| `AWS_REGION`                                 | `sa-east-1`                                                                                             |
-| `AWS_ACCESS_KEY_ID`, `AWS_SECRET_ACCESS_KEY` | chave do usuário IAM `kanban-mailer`, só com `ses:SendRawEmail` na identidade do domínio em `sa-east-1` |
+| Variável                                                     | Origem                                                                                                                                                          |
+| ------------------------------------------------------------ | --------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `DATABASE_URL`                                               | `postgresql://kanban:<SERVICE_PASSWORD_POSTGRES>@kanban-postgres:5432/kanban?schema=public`                                                                     |
+| `SESSION_SECRET`                                             | `openssl rand -base64 32`; trocar derruba todas as sessões                                                                                                      |
+| `EMAIL_CODE_SECRET`                                          | `openssl rand -base64 32`; chave do HMAC dos códigos por e-mail; trocar invalida os códigos já enviados                                                         |
+| `APP_URL`                                                    | o endereço público, usado nos links dos e-mails                                                                                                                 |
+| `MAIL_FROM`                                                  | remetente dos e-mails do app, num endereço do domínio verificado no SES                                                                                         |
+| `AWS_REGION`                                                 | `sa-east-1`                                                                                                                                                     |
+| `AWS_ACCESS_KEY_ID`, `AWS_SECRET_ACCESS_KEY`                 | chave do usuário IAM `kanban-mailer`, só com `ses:SendRawEmail` na identidade do domínio em `sa-east-1`                                                         |
+| `ATTACHMENTS_BUCKET`                                         | nome do bucket privado dos anexos, com Object Ownership em BucketOwnerEnforced e o CORS só com o endereço público                                               |
+| `ATTACHMENTS_REGION`                                         | região do bucket dos anexos                                                                                                                                     |
+| `ATTACHMENTS_ACCESS_KEY_ID`, `ATTACHMENTS_SECRET_ACCESS_KEY` | chave de um usuário IAM só dos anexos, com `s3:PutObject`, `s3:GetObject` e `s3:DeleteObject` em `attachments/*` e `s3:ListBucket` com o prefixo `attachments/` |
+| `ATTACHMENTS_ENDPOINT`, `ATTACHMENTS_PUBLIC_ENDPOINT`        | vazias no S3; só o desenvolvimento local aponta para o SeaweedFS                                                                                                |
 
 No recurso `kanban`:
 

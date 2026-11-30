@@ -16,6 +16,10 @@ import {
   lockCard,
   parseCardRef,
 } from "@/features/boards/server/access";
+import {
+  cardAttachmentPrefix,
+  purgeAttachmentsAfterResponse,
+} from "@/features/boards/server/attachments";
 import { recordActivity } from "@/features/boards/server/activity";
 import {
   loadActorAllowedTo,
@@ -252,15 +256,22 @@ export async function deleteCardAction(
     return CARD_GONE;
   }
 
-  await transact(async (tx) => {
+  const deleted = await transact(async (tx) => {
     const lockedBoardId = await lockBoard(tx, actor.workspaceId, ref.boardId);
-    if (lockedBoardId !== null) {
-      await tx.card.deleteMany({
-        where: { id: ref.cardId, column: { boardId: lockedBoardId } },
-      });
+    if (lockedBoardId === null) {
+      return 0;
     }
+    const { count } = await tx.card.deleteMany({
+      where: { id: ref.cardId, column: { boardId: lockedBoardId } },
+    });
+    return count;
   });
 
+  if (deleted > 0) {
+    purgeAttachmentsAfterResponse([
+      cardAttachmentPrefix(actor.workspaceId, ref.cardId),
+    ]);
+  }
   revalidateWorkspace(actor.slug);
   return { status: "success", data: undefined };
 }

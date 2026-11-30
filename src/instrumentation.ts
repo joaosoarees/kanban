@@ -17,3 +17,11 @@ export const onRequestError: Instrumentation.onRequestError = (
     `[onRequestError] ${request.method} ${pathname} route=${context.routePath} digest=${digest} message=${message}`,
   );
 };
+
+export async function register() {
+  if (process.env.NEXT_RUNTIME === "nodejs") {
+    const { startAttachmentCleanup } =
+      await import("@/features/boards/server/attachment-cleanup");
+    startAttachmentCleanup();
+  }
+}

@@ -4,6 +4,7 @@ import {
   Calendar,
   CircleCheck,
   ListChecks,
+  Paperclip,
   Pencil,
   Plus,
   RotateCcw,
@@ -139,6 +140,22 @@ export function describeActivity(
           color={activity.color}
           className="max-w-[200px] align-top"
         />
+      </>,
+    );
+  }
+  if (activity.type === "ATTACHMENT_ADDED") {
+    return phrase(
+      Paperclip,
+      <>
+        anexou <Name>{activity.name}</Name>
+      </>,
+    );
+  }
+  if (activity.type === "ATTACHMENT_REMOVED") {
+    return phrase(
+      Paperclip,
+      <>
+        excluiu o anexo <Name>{activity.name}</Name>
       </>,
     );
   }
