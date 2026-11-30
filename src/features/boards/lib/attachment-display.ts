@@ -1,4 +1,5 @@
 import {
+  ATTACHMENT_LIMIT_MESSAGE,
   attachmentTypeOfName,
   attachmentUploadSchema,
   MAX_ATTACHMENT_BYTES,
@@ -49,9 +50,11 @@ export function checkChosenAttachment(
   }
   const quoted = `“${originalName}”`;
   if (size > MAX_ATTACHMENT_BYTES) {
+    const shown = formatFileSize(size);
+    const limit = formatFileSize(MAX_ATTACHMENT_BYTES);
     return {
       status: "refused",
-      message: `${quoted} tem ${formatFileSize(size)}. O limite é 10 MB.`,
+      message: `${quoted} tem ${shown === limit ? `mais de ${limit}` : shown}. O limite é ${limit}.`,
     };
   }
   if (size === 0) {
@@ -98,7 +101,9 @@ export function chooseAttachments(
   } else if (refused.length > 2) {
     parts.push(`Outros ${refused.length - 1} arquivos também foram recusados.`);
   }
-  if (leftOut > 0) {
+  if (leftOut > 0 && accepted.length === 0) {
+    parts.push(ATTACHMENT_LIMIT_MESSAGE);
+  } else if (leftOut > 0) {
     parts.push(
       `O card só tinha espaço para mais ${accepted.length === 1 ? "1 anexo" : `${accepted.length} anexos`}; ${leftOut === 1 ? "1 arquivo ficou" : `${leftOut} arquivos ficaram`} de fora.`,
     );

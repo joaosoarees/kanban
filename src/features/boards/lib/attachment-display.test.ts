@@ -85,6 +85,15 @@ describe("checkChosenAttachment", () => {
     });
   });
 
+  it("should say more than 10 MB when the size rounds to the limit", () => {
+    const chosen = checkChosenAttachment("video-demo.mp4", 10_490_000);
+
+    expect(chosen).toEqual({
+      status: "refused",
+      message: "“video-demo.mp4” tem mais de 10 MB. O limite é 10 MB.",
+    });
+  });
+
   it("should refuse an empty file", () => {
     const chosen = checkChosenAttachment("notas.txt", 0);
 
@@ -178,6 +187,21 @@ describe("chooseAttachments", () => {
       accepted: [{ index: 0, name: "a.pdf" }],
       message:
         "O card só tinha espaço para mais 1 anexo; 2 arquivos ficaram de fora.",
+    });
+  });
+
+  it("should give the limit message when no slot is free", () => {
+    const chosen = chooseAttachments(
+      [
+        { name: "a.pdf", size: 10 },
+        { name: "b.pdf", size: 10 },
+      ],
+      0,
+    );
+
+    expect(chosen).toEqual({
+      accepted: [],
+      message: "O card já tem 20 anexos.",
     });
   });
 });
