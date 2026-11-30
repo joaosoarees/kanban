@@ -2,6 +2,7 @@
 
 import {
   ATTACHMENT_KEY_EXTENSIONS,
+  ATTACHMENT_LIMIT_MESSAGE,
   attachmentTypeOfName,
   attachmentUploadSchema,
   MAX_ATTACHMENTS,
@@ -42,7 +43,7 @@ import { transact } from "@/server/transaction";
 
 const ATTACHMENT_LIMIT: ActionError = {
   status: "error",
-  message: `O card já tem ${MAX_ATTACHMENTS} anexos.`,
+  message: ATTACHMENT_LIMIT_MESSAGE,
 };
 
 const UPLOAD_FAILED: ActionError = {
