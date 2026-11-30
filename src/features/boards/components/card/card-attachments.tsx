@@ -35,8 +35,11 @@ export function CardAttachments({
   const today = useToday();
   const inputRef = useRef<HTMLInputElement>(null);
   const { items, status, notice } = attachments;
+  const uploadRows = uploads.rows.filter(
+    ({ lostId }) => lostId === null || !items.some(({ id }) => id === lostId),
+  );
   const { listRef, fallbackRef, headingRef, keepFocusFrom, forget } =
-    useFocusAfterRemove(items, uploads.rows);
+    useFocusAfterRemove(items, uploadRows);
   const isLoaded = status === "ready" || status === "reloading";
   const count = isLoaded ? items.length : knownCount;
   const freeSlots = MAX_ATTACHMENTS - items.length - uploads.active.length;
@@ -121,7 +124,7 @@ export function CardAttachments({
         </div>
       )}
 
-      {(items.length > 0 || uploads.rows.length > 0) && (
+      {(items.length > 0 || uploadRows.length > 0) && (
         <ul ref={listRef} className="flex flex-col gap-0.5">
           {items.map((attachment, index) => (
             <AttachmentItem
@@ -148,7 +151,7 @@ export function CardAttachments({
               }}
             />
           ))}
-          {uploads.rows.map((row, index) => (
+          {uploadRows.map((row, index) => (
             <AttachmentUploadItem
               key={row.localId}
               row={row}
