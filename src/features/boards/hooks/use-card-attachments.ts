@@ -17,6 +17,34 @@ const DOWNLOAD_GONE = "Esse anexo não existe mais. A lista foi atualizada.";
 const RELOAD_FAILED =
   "Não foi possível atualizar os anexos. Feche e abra o card de novo.";
 const CLOSED: ActionResult = { status: "success", data: undefined };
+const THUMBNAIL_RELOAD_GAP_MS = 60_000;
+const DOWNLOAD_FRAME_MS = 60_000;
+
+function startDownload(url: string) {
+  const frame = document.createElement("iframe");
+  frame.hidden = true;
+  frame.src = url;
+  document.body.append(frame);
+  window.setTimeout(() => {
+    frame.remove();
+  }, DOWNLOAD_FRAME_MS);
+}
+
+type LocalChanges = {
+  added: Map<string, CardAttachment>;
+  removed: Set<string>;
+};
+
+function withLocalChanges(
+  loaded: CardAttachment[],
+  { added, removed }: LocalChanges,
+) {
+  const loadedIds = new Set(loaded.map(({ id }) => id));
+  return [
+    ...loaded.filter(({ id }) => !removed.has(id)),
+    ...[...added.values()].filter(({ id }) => !loadedIds.has(id)),
+  ];
+}
 
 const attachmentSchema = z.object({
   id: z.string(),
@@ -80,7 +108,13 @@ export function useCardAttachments({
   const [brokenThumbnails, setBrokenThumbnails] = useState<string[]>([]);
   const [loadedUrl, setLoadedUrl] = useState(url);
   const cardGone = useEffectEvent(onCardGone);
-  const thumbnailsRetriedFor = useRef<string | null>(null);
+  const thumbnailsReloaded = useRef<{ url: string | null; at: number } | null>(
+    null,
+  );
+  const localChanges = useRef<LocalChanges>({
+    added: new Map(),
+    removed: new Set(),
+  });
   const fetching =
     status === "loading" || status === "reloading" ? status : null;
 
@@ -95,6 +129,7 @@ export function useCardAttachments({
   useEffect(() => {
     let ignore = false;
     const load = async (listUrl: string, wasLoaded: boolean) => {
+      localChanges.current = { added: new Map(), removed: new Set() };
       const result = await fetchAttachments(listUrl);
       if (ignore) {
         return;
@@ -112,7 +147,8 @@ export function useCardAttachments({
         }
         return;
       }
-      setItems(result);
+      setItems(withLocalChanges(result, localChanges.current));
+      setBrokenThumbnails([]);
       setStatus("ready");
     };
     if (url !== null && fetching !== null) {
@@ -137,6 +173,8 @@ export function useCardAttachments({
       DELETE_FAILED,
     );
     if (result.status === "success") {
+      localChanges.current.added.delete(attachment.id);
+      localChanges.current.removed.add(attachment.id);
       setNotice(null);
       setItems((current) => current.filter(({ id }) => id !== attachment.id));
       return result;
@@ -161,7 +199,7 @@ export function useCardAttachments({
       });
       if (response.type === "opaqueredirect") {
         setNotice(null);
-        window.location.assign(downloadUrl);
+        startDownload(downloadUrl);
         return;
       }
       if (response.status === 404) {
@@ -188,6 +226,7 @@ export function useCardAttachments({
       setStatus("loading");
     },
     added: (attachment: CardAttachment) => {
+      localChanges.current.added.set(attachment.id, attachment);
       setItems((current) =>
         current.some(({ id }) => id === attachment.id)
           ? current
@@ -201,8 +240,14 @@ export function useCardAttachments({
       setNotice(message === null ? null : { tone: "error", message });
     },
     thumbnailFailed: (attachmentId: string) => {
-      if (thumbnailsRetriedFor.current !== url) {
-        thumbnailsRetriedFor.current = url;
+      const last = thumbnailsReloaded.current;
+      const now = Date.now();
+      if (
+        last === null ||
+        last.url !== url ||
+        now - last.at > THUMBNAIL_RELOAD_GAP_MS
+      ) {
+        thumbnailsReloaded.current = { url, at: now };
         reload();
         return;
       }
