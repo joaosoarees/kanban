@@ -29,6 +29,7 @@ function progressText(row: UploadRow) {
 
 type AttachmentUploadItemProps = {
   row: UploadRow;
+  canRetry: boolean;
   onCancel: () => void;
   onRetry: () => void;
   onDismiss: () => void;
@@ -36,6 +37,7 @@ type AttachmentUploadItemProps = {
 
 export function AttachmentUploadItem({
   row,
+  canRetry,
   onCancel,
   onRetry,
   onDismiss,
@@ -60,7 +62,7 @@ export function AttachmentUploadItem({
             {row.message}
           </span>
         </div>
-        {row.canRetry && (
+        {canRetry && (
           <Button
             type="button"
             variant="outline"
