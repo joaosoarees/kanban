@@ -11,6 +11,7 @@ export type UploadRow = {
   loaded: number;
   message: string | null;
   canRetry: boolean;
+  lostId: string | null;
 };
 
 export function newUploadRow(localId: string, file: File, name: string) {
@@ -22,6 +23,7 @@ export function newUploadRow(localId: string, file: File, name: string) {
     loaded: 0,
     message: null,
     canRetry: false,
+    lostId: null,
   } satisfies UploadRow;
 }
 

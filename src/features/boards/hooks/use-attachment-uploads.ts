@@ -86,8 +86,13 @@ export function useAttachmentUploads({
     );
   };
 
-  const fail = (localId: string, message: string, canRetry: boolean) => {
-    update(localId, { phase: "failed", message, canRetry, loaded: 0 });
+  const fail = (
+    localId: string,
+    message: string,
+    canRetry: boolean,
+    lostId: string | null = null,
+  ) => {
+    update(localId, { phase: "failed", message, canRetry, loaded: 0, lostId });
   };
 
   const finish = (localId: string, attachment: CardAttachment) => {
@@ -103,19 +108,28 @@ export function useAttachmentUploads({
   ) => {
     const found = await findUploaded(attachmentId);
     if (wasAborted(signal)) {
-      return;
+      return "settled";
     }
     if (typeof found === "object") {
       finish(localId, found);
-      return;
+      return "settled";
     }
-    if (found === "missing") {
-      cancelOnServer(ref, attachmentId);
+    if (found === "unknown") {
+      fail(localId, SEND_FAILED, true, attachmentId);
+      return "settled";
     }
-    fail(localId, SEND_FAILED, true);
+    cancelOnServer(ref, attachmentId);
+    return "missing";
   };
 
   const send = async (ref: CardRef, row: UploadRow, signal: AbortSignal) => {
+    if (
+      row.lostId !== null &&
+      (await settleLostConfirm(ref, row.localId, row.lostId, signal)) ===
+        "settled"
+    ) {
+      return;
+    }
     const requested = await runAction(
       async () =>
         requestAttachmentUploadAction(
@@ -176,7 +190,12 @@ export function useAttachmentUploads({
       return;
     }
     if (confirmed.message === CONFIRM_LOST) {
-      await settleLostConfirm(ref, row.localId, attachmentId, signal);
+      if (
+        (await settleLostConfirm(ref, row.localId, attachmentId, signal)) ===
+        "missing"
+      ) {
+        fail(row.localId, SEND_FAILED, true);
+      }
       return;
     }
     if (confirmed.gone === true) {
