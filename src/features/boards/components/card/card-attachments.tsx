@@ -152,7 +152,7 @@ export function CardAttachments({
             <AttachmentUploadItem
               key={row.localId}
               row={row}
-              canRetry={row.canRetry && !isFull}
+              canRetry={row.canRetry && (!isFull || row.lostId !== null)}
               onCancel={() => {
                 keepFocusFrom(items.length + index, row.localId);
                 uploads.cancel(row.localId);
