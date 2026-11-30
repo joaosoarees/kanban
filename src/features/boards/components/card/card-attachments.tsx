@@ -191,18 +191,20 @@ export function CardAttachments({
         <span
           id={messageId}
           aria-live="polite"
-          className={cn(
-            "flex min-w-0 flex-1 items-center gap-1.5 text-[13px]/5",
-            notice?.tone === "error" ? "text-danger-text" : "text-fg-muted",
-          )}
+          className="flex min-w-0 flex-1 flex-wrap items-center gap-x-1.5 text-[13px]/5 text-fg-muted"
         >
-          {notice === null && isFull ? (
-            <>
+          {isFull && (
+            <span className="flex items-center gap-1.5">
               <CircleAlert aria-hidden className="size-3.5 shrink-0" />
-              Limite de {MAX_ATTACHMENTS} anexos
-            </>
+              Limite de {MAX_ATTACHMENTS} anexos{notice === null ? "" : "."}
+            </span>
+          )}
+          {notice === null ? (
+            !isFull && HINT
           ) : (
-            (notice?.message ?? HINT)
+            <span className={cn(notice.tone === "error" && "text-danger-text")}>
+              {notice.message}
+            </span>
           )}
         </span>
       </div>
