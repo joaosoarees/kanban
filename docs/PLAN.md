@@ -324,6 +324,7 @@ CardActivity (id, cardId, actorId?, type, data Json, createdAt)
 
 ## Anexos no card (fatia 22)
 
+- Os PRs da fatia entram na branch `release/slice-22`, com o `check` do CI verde e merge por merge commit, como nas fatias 20 e 21. Quando a fatia estiver pronta, a release vai para a `main` de uma vez, num PR só e com um único deploy, depois de uma auditoria da release contra as skills (`auditing-code-against-skills`).
 - Até 20 anexos de até 10 MB por card: imagens (PNG, JPEG, WebP, GIF), PDF, texto, CSV, Office (docx, xlsx, pptx) e ZIP. Qualquer membro anexa; excluir fica com quem enviou, admin e dono, como os comentários. Telas e textos no `DESIGN.md`.
 - O arquivo vai do navegador direto para o bucket por uma URL assinada (`PUT`), nunca pelo Next: as Server Actions aceitam 1 MB de corpo por padrão, e passar 10 MB pelo app ocuparia o servidor durante o envio inteiro.
 - Produção usa S3, num bucket privado com Block Public Access e `BucketOwnerEnforced`. Quem assina é um usuário IAM só dos anexos, separado do usuário do e-mail, com `s3:PutObject`, `s3:GetObject` e `s3:DeleteObject` em `attachments/*` e `s3:ListBucket` no bucket. O João cria os dois no console. O nome do bucket, o do usuário, a região e as credenciais ficam em variáveis de ambiente, fora do repositório.
