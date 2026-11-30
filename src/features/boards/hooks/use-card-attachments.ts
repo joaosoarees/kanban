@@ -69,6 +69,8 @@ type ListStatus = "loading" | "reloading" | "failed" | "ready";
 
 export type AttachmentNotice = { tone: "error" | "info"; message: string };
 
+export type AttachmentLookup = CardAttachment | "missing" | "unknown";
+
 async function fetchAttachments(
   url: string,
 ): Promise<CardAttachment[] | "gone" | "failed"> {
@@ -235,6 +237,16 @@ export function useCardAttachments({
     },
     remove,
     download,
+    find: async (attachmentId: string): Promise<AttachmentLookup> => {
+      if (url === null) {
+        return "unknown";
+      }
+      const result = await fetchAttachments(url);
+      if (typeof result === "string") {
+        return "unknown";
+      }
+      return result.find(({ id }) => id === attachmentId) ?? "missing";
+    },
     fileUrl: (attachmentId: string) => `${url ?? ""}/${attachmentId}`,
     refuse: (message: string | null) => {
       setNotice(message === null ? null : { tone: "error", message });

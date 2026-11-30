@@ -105,6 +105,7 @@ export function CardDialog({
     boardId,
     cardId,
     onUploaded: attachments.added,
+    findUploaded: attachments.find,
     onCardGone: refreshBoard,
   });
   const comments = useCardComments(workspaceId, boardId, cardId, refreshBoard);

@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
+import type { AttachmentLookup } from "@/features/boards/hooks/use-card-attachments";
 import { ATTACHMENT_LIMIT_MESSAGE } from "@/features/boards/lib/attachment-files";
 import type { CardAttachment } from "@/features/boards/lib/card-attachment";
 import { putAttachment } from "@/features/boards/lib/put-attachment";
@@ -15,6 +16,7 @@ import { runAction } from "@/lib/run-action";
 
 const MAX_PARALLEL = 3;
 const SEND_FAILED = "Não foi possível enviar.";
+const CONFIRM_LOST = "confirm-lost";
 
 export type UploadPhase = "waiting" | "sending" | "finishing" | "failed";
 
@@ -61,6 +63,7 @@ type AttachmentUploadsOptions = {
   boardId: string;
   cardId: string | null;
   onUploaded: (attachment: CardAttachment) => void;
+  findUploaded: (attachmentId: string) => Promise<AttachmentLookup>;
   onCardGone: () => void;
 };
 
@@ -69,6 +72,7 @@ export function useAttachmentUploads({
   boardId,
   cardId,
   onUploaded,
+  findUploaded,
   onCardGone,
 }: AttachmentUploadsOptions) {
   const [rows, setRows] = useState<UploadRow[]>([]);
@@ -105,6 +109,31 @@ export function useAttachmentUploads({
 
   const fail = (localId: string, message: string, canRetry: boolean) => {
     update(localId, { phase: "failed", message, canRetry, loaded: 0 });
+  };
+
+  const finish = (localId: string, attachment: CardAttachment) => {
+    setRows((current) => current.filter((row) => row.localId !== localId));
+    onUploaded(attachment);
+  };
+
+  const settleLostConfirm = async (
+    ref: CardRef,
+    localId: string,
+    attachmentId: string,
+    signal: AbortSignal,
+  ) => {
+    const found = await findUploaded(attachmentId);
+    if (wasAborted(signal)) {
+      return;
+    }
+    if (typeof found === "object") {
+      finish(localId, found);
+      return;
+    }
+    if (found === "missing") {
+      cancelOnServer(ref, attachmentId);
+    }
+    fail(localId, SEND_FAILED, true);
   };
 
   const send = async (ref: CardRef, row: UploadRow, signal: AbortSignal) => {
@@ -158,22 +187,23 @@ export function useAttachmentUploads({
           ref.cardId,
           attachmentId,
         ),
-      SEND_FAILED,
+      CONFIRM_LOST,
     );
     if (wasAborted(signal)) {
       return;
     }
-    if (confirmed.status === "error") {
-      if (confirmed.gone === true) {
-        onCardGone();
-      }
-      fail(row.localId, confirmed.message, isRetryable(confirmed));
+    if (confirmed.status === "success") {
+      finish(row.localId, confirmed.data);
       return;
     }
-    setRows((current) =>
-      current.filter(({ localId }) => localId !== row.localId),
-    );
-    onUploaded(confirmed.data);
+    if (confirmed.message === CONFIRM_LOST) {
+      await settleLostConfirm(ref, row.localId, attachmentId, signal);
+      return;
+    }
+    if (confirmed.gone === true) {
+      onCardGone();
+    }
+    fail(row.localId, confirmed.message, isRetryable(confirmed));
   };
 
   const run = async (row: UploadRow) => {
