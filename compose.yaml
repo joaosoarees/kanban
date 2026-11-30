@@ -9,6 +9,12 @@ services:
       SMTP_URL: smtp://mailpit:1025
       MAIL_FROM: Kanbanary <nao-responda@kanbanary.local>
       APP_URL: http://localhost:3000
+      ATTACHMENTS_BUCKET: kanban-attachments
+      ATTACHMENTS_REGION: us-east-1
+      ATTACHMENTS_ACCESS_KEY_ID: kanban
+      ATTACHMENTS_SECRET_ACCESS_KEY: kanban-dev-secret
+      ATTACHMENTS_ENDPOINT: http://seaweedfs:8333
+      ATTACHMENTS_PUBLIC_ENDPOINT: http://localhost:8333
     ports:
       - "127.0.0.1:3000:3000"
     volumes:
@@ -18,12 +24,45 @@ services:
         condition: service_healthy
       mailpit:
         condition: service_started
+      s3-init:
+        condition: service_completed_successfully
 
   mailpit:
     image: axllent/mailpit:v1.34.0
     ports:
       - "127.0.0.1:8025:8025"
       - "127.0.0.1:1025:1025"
+
+  seaweedfs:
+    image: chrislusf/seaweedfs:4.54
+    command: server -dir=/data -s3 -s3.port=8333 -s3.config=/etc/seaweedfs/s3.json
+    ports:
+      - "127.0.0.1:8333:8333"
+    volumes:
+      - ./docker/seaweedfs/s3.json:/etc/seaweedfs/s3.json:ro
+      - s3data:/data
+
+  s3-init:
+    image: amazon/aws-cli:2.40.4
+    entrypoint: ["sh", "-c"]
+    command:
+      - >-
+        i=0;
+        until aws s3api head-bucket --bucket kanban-attachments 2>/dev/null ||
+        aws s3api create-bucket --bucket kanban-attachments >/dev/null 2>&1;
+        do i=$$((i + 1));
+        if [ $$i -ge 60 ]; then aws s3api create-bucket --bucket kanban-attachments; exit 1; fi;
+        sleep 1; done;
+        aws s3api put-bucket-cors --bucket kanban-attachments --cors-configuration file:///cors.json
+    environment:
+      AWS_ACCESS_KEY_ID: kanban-init
+      AWS_SECRET_ACCESS_KEY: kanban-init-dev-secret
+      AWS_REGION: us-east-1
+      AWS_ENDPOINT_URL: http://seaweedfs:8333
+    volumes:
+      - ./docker/seaweedfs/cors.json:/cors.json:ro
+    depends_on:
+      - seaweedfs
 
   postgres:
     image: postgres:18
@@ -43,3 +82,4 @@ services:
 
 volumes:
   pgdata:
+  s3data:
