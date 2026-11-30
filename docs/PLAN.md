@@ -322,6 +322,40 @@ CardActivity (id, cardId, actorId?, type, data Json, createdAt)
   @@index([cardId, id]), @@index([actorId]), card onDelete: Cascade, actor onDelete: SetNull
 ```
 
+## Anexos no card (fatia 22)
+
+- Os PRs da fatia entram na branch `release/slice-22`, com o `check` do CI verde e merge por merge commit, como nas fatias 20 e 21. Quando a fatia estiver pronta, a release vai para a `main` de uma vez, num PR só e com um único deploy, depois de uma auditoria da release contra as skills (`auditing-code-against-skills`).
+- Até 20 anexos de até 10 MB por card: imagens (PNG, JPEG, WebP, GIF), PDF, texto, CSV, Office (docx, xlsx, pptx) e ZIP. Qualquer membro anexa; excluir fica com quem enviou, admin e dono, como os comentários. Telas e textos no `DESIGN.md`.
+- O arquivo vai do navegador direto para o bucket por uma URL assinada (`PUT`), nunca pelo Next: as Server Actions aceitam 1 MB de corpo por padrão, e passar 10 MB pelo app ocuparia o servidor durante o envio inteiro.
+- Produção usa S3, num bucket privado com Block Public Access e `BucketOwnerEnforced`. Quem assina é um usuário IAM só dos anexos, separado do usuário do e-mail, com `s3:PutObject`, `s3:GetObject` e `s3:DeleteObject` em `attachments/*` e `s3:ListBucket` no bucket. O João cria os dois no console. O nome do bucket, o do usuário, a região e as credenciais ficam em variáveis de ambiente, fora do repositório.
+- Em desenvolvimento, o SeaweedFS entra no `compose.yaml` com o gateway S3, como o Mailpit para o e-mail. Ele confere assinaturas e validade, mas não é o S3: o CORS e as permissões do IAM só se provam no bucket de verdade.
+- Um nome com mais de 200 caracteres é encurtado no cliente antes de pedir a URL, cortando o meio e mantendo a extensão, em vez de ser recusado: o sistema de arquivos aceita até 255 bytes.
+- O tipo vem da extensão do nome, por uma tabela única de extensão → tipo em `lib/`: o `File.type` do navegador varia (um CSV chega como `application/vnd.ms-excel` no Windows) e não prova nada. Nome, tamanho e tipo são conferidos no cliente, para avisar sem enviar, e de novo na action.
+- A chave do objeto é montada pelo servidor: `attachments/<workspaceId>/<cardId>/<uuid>.<ext>`. O nome original fica só na linha do banco, para exibir e baixar, e nunca entra na chave.
+- **Envio** (`s3-presigned-upload-url`, `s3-upload-database-consistency`):
+  1. A action `requestAttachmentUpload` confere a membership, trava o card e conta os anexos `UPLOADED` mais os `PENDING` dentro do prazo. Abaixo de 20, grava a linha `PENDING` com `pendingUntil` e só depois assina a URL: não existe URL para um objeto que o banco não espera.
+  2. A URL vale 60 s e assina `Content-Type`, `Content-Length` e `If-None-Match: *`. Ela cria aquele objeto, com aquele tamanho e tipo, uma vez só. O cliente S3 usa `requestChecksumCalculation: 'WHEN_REQUIRED'`: sem isso, a URL leva o CRC32 de um corpo vazio e o SeaweedFS recusa o envio com `BadDigest`.
+  3. O navegador envia com `XMLHttpRequest`, pela barra de progresso, mandando os cabeçalhos que a action devolveu. Cada arquivo pede a URL na sua vez, para nenhuma URL envelhecer na fila.
+  4. A action `confirmAttachmentUpload` lê o objeto com `HeadObject` e só passa a linha para `UPLOADED` se o tamanho e o tipo forem os registrados e a linha ainda estiver `PENDING` e dentro do prazo, num `UPDATE ... WHERE status = 'PENDING' AND "pendingUntil" > now()`. Uma linha vencida já não conta no limite de 20, então confirmá-la poderia passar do limite. Na mesma transação grava o evento "anexou X". A palavra do cliente não basta: quem decide é o objeto no bucket.
+  5. Cancelar apaga a linha e o objeto, se ele chegou. Um envio que nunca termina (aba fechada, rede caída) deixa a linha `PENDING`.
+- **Limpeza:** o PostgreSQL não tem TTL. A limpeza roda dentro do próprio app, de hora em hora, num timer iniciado pelo `register` de `src/instrumentation.ts`, e só no contêiner que pegar um `pg_try_advisory_lock`, para não rodar em dobro durante o rolling update. Não pode ser uma tarefa agendada do Coolify: ela roda com `sh` dentro do contêiner, e o runner distroless não tem `sh` (fatia 19). Primeiro um `DELETE ... WHERE status = 'PENDING' AND "pendingUntil" < now() RETURNING key` tira as linhas vencidas, e só então os objetos delas são apagados; como a confirmação exige o prazo, nenhuma linha apagada ainda pode virar `UPLOADED`. O prazo `pendingUntil` é de 1 hora, bem acima dos 60 s da URL e do tempo de enviar 10 MB numa rede lenta. A lista e o contador do quadro mostram só `UPLOADED`.
+- **Exclusão:** excluir um anexo apaga a linha e grava o evento "excluiu o anexo X" numa transação, e só depois do commit apaga o objeto. Excluir um card, quadro ou workspace apaga as linhas em cascata e, depois do commit, o prefixo do objeto (`attachments/<workspaceId>/<cardId>/` ou `attachments/<workspaceId>/`), por listagem e `DeleteObjects`. Uma falha ao apagar objetos é registrada no log, não desfaz a exclusão no banco e deixa sobras que a limpeza recolhe: a limpeza também lista o prefixo `attachments/` e, para cada objeto com mais de 1 hora, procura a linha pela chave naquele momento e apaga o objeto só se não houver linha. Nunca compara com uma lista de linhas lida antes, que pode já estar velha.
+- **Download** (`s3-presigned-download-url`): a rota não confia em regra de chave. Ela lê a linha `UPLOADED`, confere a membership no workspace do card e assina um `GET` só para a chave da linha. A URL vale 60 s e é pedida no clique.
+  - Os cabeçalhos da resposta são assinados na URL e substituem os do objeto: `response-content-disposition` com o nome limpo (sem caracteres de controle, a extensão vinda da chave, `filename` ASCII e `filename*` RFC 8187), `response-content-type` vindo da chave e `response-cache-control: private, no-store`.
+  - "Baixar" usa `attachment`. Só as imagens abrem `inline`, na miniatura e na aba nova; PDF, texto e Office sempre baixam.
+  - As miniaturas vêm com a lista, numa URL `inline` assinada por 15 minutos: com `no-store`, uma URL vencida deixaria a miniatura quebrada numa nova renderização. A lista é buscada de novo a cada vez que o diálogo abre e, uma vez, quando uma miniatura falha ao carregar (`onError`), porque o diálogo pode ficar aberto mais de 15 minutos.
+- **CORS do bucket** (`s3-bucket-cors`): uma regra só, com as origens do ambiente (`localhost:3000` em desenvolvimento e o domínio de produção), o método `PUT` e exatamente os cabeçalhos que a action assina (`content-type`, `if-none-match`). Não precisa de `GET`: `<img>` e links não pedem CORS. Um teste compara os cabeçalhos que a action devolve com os da regra, porque quem assinar um cabeçalho a mais quebra todo envio pelo navegador, enquanto o `curl` continua funcionando.
+- O card no quadro mostra o clipe com o número, contado na consulta do quadro numa subconsulta `LATERAL`, como o checklist. Não há coluna de contador.
+- Skills: `s3-upload-strategies`, `s3-presigned-upload-url`, `s3-upload-database-consistency` (registro `PENDING`, confirmação e limpeza; aqui uma action com `HeadObject` faz o papel do gatilho de evento do S3), `s3-presigned-download-url`, `s3-bucket-cors`, `prisma-schema-and-migrations`, `modeling-entity-relationships`, `craft`.
+
+```
+Attachment (id, cardId, uploaderId?, key, originalName, contentType, size, status, pendingUntil?, createdAt, uploadedAt?)
+  @@map("attachments"), id dbgenerated("uuidv7()"), key @unique, @@index([cardId, id]), @@index([status, pendingUntil])
+  card onDelete: Cascade, uploader onDelete: SetNull
+  status: PENDING | UPLOADED; CHECK: PENDING tem pendingUntil e não tem uploadedAt, UPLOADED o contrário
+  CHECK (size BETWEEN 1 AND 10485760), CHECK do nome: sem barra nem caractere de controle, até 200 caracteres
+```
+
 ## Processo
 
 - Commits pequenos, um assunto por commit.
@@ -351,3 +385,4 @@ CardActivity (id, cardId, actorId?, type, data Json, createdAt)
 19. [x] Deploy sem queda
 20. [x] Checklist no card
 21. [x] Histórico do card
+22. [ ] Anexos no card

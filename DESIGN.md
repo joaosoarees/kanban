@@ -9,7 +9,7 @@ Kanban por workspaces para times pequenos (2 a 10 pessoas). O time entra num wor
 - Hierarquia: Workspace → Quadro → Coluna → Card (título, descrição, responsável, etiquetas). Papéis fixos: Dono, Admin, Membro.
 - Entrada com e-mail e senha, sem login social. Quem administra convida pelo e-mail, e a pessoa entra depois de aceitar, com ou sem conta.
 - Sem tempo real: o que outras pessoas mudam aparece ao recarregar ou navegar. Mover uma coluna aparece na hora, antes de o servidor confirmar, e um erro desfaz o movimento com uma mensagem clara. Criar, renomear e excluir aparecem quando o servidor confirma.
-- Fora do escopo por enquanto: anexos, busca.
+- Fora do escopo por enquanto: busca.
 - Princípios: o quadro é o produto, e tudo o mais serve para chegar a ele rápido; simplicidade antes de recurso.
 - Não há logo além da marca de barras, ilustrações, depoimentos nem dados reais: nenhuma tela inventa clientes, números ou depoimentos.
 
@@ -167,6 +167,13 @@ Nunca parecer: painel SaaS genérico, corporativo pesado (Jira/ERP), infantil (n
 - 2026-11-27 — Cada evento é um ícone de 28px numa linha do tempo, a frase com os nomes em destaque e a data no formato dos comentários; concluir usa `success-bg`/`success-fg`. Sem avatar: o ícone diz o que mudou e o nome já está na frase. Quem fez a mudança aparece como "Você" quando é a própria pessoa.
 - 2026-11-27 — Renomear mostra o título antigo riscado e o novo, até 2 linhas cada; editar a descrição não mostra o texto. Card sem eventos (de antes da fatia 21) mostra "Nenhuma alteração registrada ainda." As frases usam `text-wrap: pretty`.
 - 2026-11-27 — "assumiu o card" aparece quando o nome do responsável é igual ao de quem atribuiu: os eventos guardam só nomes, então dois membros com o mesmo nome podem fazer uma atribuição parecer que a pessoa assumiu o card. Aceito como limitação conhecida.
+- 2026-11-30 — Anexos no card desenhados no canvas da fatia 22 (https://claude.ai/artifact/CTej68hNWcRqnbZezhjttJ, telas 22.1 a 22.3, desktop e celular, claro e escuro), aprovados — até 20 arquivos de até 10 MB por card: imagens (PNG, JPEG, WebP, GIF), PDF, texto, CSV, Office (docx, xlsx, pptx) e ZIP.
+- 2026-11-30 — No card do quadro, o ícone `Paperclip` em 12px e o número de anexos vêm depois do checklist e dos comentários; somem sem anexos, e envios ainda pendentes não contam.
+- 2026-11-30 — A seção "Anexos" vem logo depois do checklist, na coluna esquerda do diálogo (no celular, entre o checklist e as abas). Cada linha tem miniatura de 44px para imagens ou o ícone do tipo, o nome cortado no meio com a extensão sempre visível, "tamanho · quem · quando" e os botões Baixar e ×. Clicar na miniatura abre a imagem numa aba nova; Baixar baixa o arquivo. No celular, os alvos têm 44px e a linha de tamanho, autor e data quebra em duas em vez de cortar a data.
+- 2026-11-30 — "Anexar arquivo" aceita vários arquivos de uma vez; cada um ganha uma linha no fim da lista com barra de progresso e Cancelar, depois "Finalizando…" enquanto o servidor confere o arquivo. A dica "Imagens, PDF, Office, texto e ZIP, até 10 MB" fica ao lado do botão e, com 20 anexos, dá lugar a "Limite de 20 anexos" com o botão desabilitado. Sem arrastar e soltar nesta fatia.
+- 2026-11-30 — Tamanho e tipo são conferidos na escolha, sem enviar nada: a mensagem fica ao lado do botão. Um envio que falha fica na linha com "Tentar de novo" e ×; card que ficou cheio por outra pessoa não oferece nova tentativa.
+- 2026-11-30 — Excluir um anexo pede confirmação ("Excluir anexo?"). O × aparece para quem enviou e para admin e dono, como nos comentários. Fechar o card durante um envio usa o "Descartar as alterações?" que já existe, dizendo qual envio será cancelado.
+- 2026-11-30 — O histórico ganha "anexou X" e "excluiu o anexo X".
 
 ## Perguntas abertas
 
