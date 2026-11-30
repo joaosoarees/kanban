@@ -10,7 +10,7 @@ import {
   X,
 } from "lucide-react";
 import Image from "next/image";
-import { useState } from "react";
+import { useRef, useState } from "react";
 import { ConfirmDialog } from "@/components/confirm-dialog";
 import { Button } from "@/components/ui/button";
 import {
@@ -69,7 +69,7 @@ type AttachmentItemProps = {
   thumbnailBroken: boolean;
   onThumbnailFailed: () => void;
   onDownload: () => void;
-  onDelete: () => Promise<ActionResult>;
+  onDelete: () => Promise<ActionResult<{ removed: boolean }>>;
 };
 
 export function AttachmentItem({
@@ -82,6 +82,7 @@ export function AttachmentItem({
   onDelete,
 }: AttachmentItemProps) {
   const [isDeleting, setIsDeleting] = useState(false);
+  const wasDeleted = useRef(false);
   const { name, uploader, thumbnailUrl } = attachment;
   const author =
     uploader === null
@@ -157,12 +158,15 @@ export function AttachmentItem({
         description={`“${name}” sai do card para todos do quadro. Essa ação não pode ser desfeita.`}
         confirmLabel="Excluir anexo"
         pendingLabel="Excluindo anexo…"
+        finalFocus={() => !wasDeleted.current}
         onConfirm={async () => {
           const result = await onDelete();
-          if (result.status === "success") {
-            setIsDeleting(false);
+          if (result.status === "error") {
+            return result;
           }
-          return result;
+          wasDeleted.current = result.data.removed;
+          setIsDeleting(false);
+          return { status: "success", data: undefined };
         }}
       />
     </li>

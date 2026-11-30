@@ -16,7 +16,9 @@ const DOWNLOAD_FAILED = "Não foi possível baixar o anexo. Tente de novo.";
 const DOWNLOAD_GONE = "Esse anexo não existe mais. A lista foi atualizada.";
 const RELOAD_FAILED =
   "Não foi possível atualizar os anexos. Feche e abra o card de novo.";
-const CLOSED: ActionResult = { status: "success", data: undefined };
+type RemoveResult = ActionResult<{ removed: boolean }>;
+const REMOVED: RemoveResult = { status: "success", data: { removed: true } };
+const KEPT: RemoveResult = { status: "success", data: { removed: false } };
 const THUMBNAIL_RELOAD_GAP_MS = 60_000;
 const DOWNLOAD_FRAME_MS = 60_000;
 
@@ -170,9 +172,9 @@ export function useCardAttachments({
     setStatus((current) => (current === "ready" ? "reloading" : current));
   };
 
-  const remove = async (attachment: CardAttachment): Promise<ActionResult> => {
+  const remove = async (attachment: CardAttachment): Promise<RemoveResult> => {
     if (cardId === null) {
-      return CLOSED;
+      return KEPT;
     }
     const result = await runAction(
       async () =>
@@ -184,12 +186,12 @@ export function useCardAttachments({
       localChanges.current.removed.add(attachment.id);
       setNotice(null);
       setItems((current) => current.filter(({ id }) => id !== attachment.id));
-      return result;
+      return REMOVED;
     }
     if (result.gone === true) {
       setNotice({ tone: "info", message: result.message });
       reload();
-      return CLOSED;
+      return KEPT;
     }
     return result;
   };

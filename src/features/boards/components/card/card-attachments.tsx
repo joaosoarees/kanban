@@ -8,6 +8,7 @@ import { AttachmentItem } from "@/features/boards/components/card/attachment-ite
 import { AttachmentUploadItem } from "@/features/boards/components/card/attachment-upload-item";
 import type { AttachmentUploadsState } from "@/features/boards/hooks/use-attachment-uploads";
 import type { CardAttachmentsState } from "@/features/boards/hooks/use-card-attachments";
+import { useFocusAfterRemove } from "@/features/boards/hooks/use-focus-after-remove";
 import { useToday } from "@/features/boards/hooks/use-today";
 import { chooseAttachments } from "@/features/boards/lib/attachment-display";
 import {
@@ -34,6 +35,11 @@ export function CardAttachments({
   const today = useToday();
   const inputRef = useRef<HTMLInputElement>(null);
   const { items, status, notice } = attachments;
+  const uploadRows = uploads.rows.filter(
+    ({ lostId }) => lostId === null || !items.some(({ id }) => id === lostId),
+  );
+  const { listRef, fallbackRef, headingRef, keepFocusFrom, forget } =
+    useFocusAfterRemove(items, uploadRows);
   const isLoaded = status === "ready" || status === "reloading";
   const count = isLoaded ? items.length : knownCount;
   const freeSlots = MAX_ATTACHMENTS - items.length - uploads.active.length;
@@ -63,7 +69,12 @@ export function CardAttachments({
       className="flex shrink-0 flex-col gap-2"
     >
       <div className="flex h-6 items-center gap-2.5">
-        <h3 id={headingId} className="text-sm font-medium">
+        <h3
+          ref={headingRef}
+          id={headingId}
+          tabIndex={-1}
+          className="text-sm font-medium"
+        >
           Anexos
         </h3>
         {count > 0 && (
@@ -113,9 +124,9 @@ export function CardAttachments({
         </div>
       )}
 
-      {(items.length > 0 || uploads.rows.length > 0) && (
-        <ul className="flex flex-col gap-0.5">
-          {items.map((attachment) => (
+      {(items.length > 0 || uploadRows.length > 0) && (
+        <ul ref={listRef} className="flex flex-col gap-0.5">
+          {items.map((attachment, index) => (
             <AttachmentItem
               key={attachment.id}
               attachment={attachment}
@@ -130,20 +141,30 @@ export function CardAttachments({
               onDownload={() => {
                 void attachments.download(attachment);
               }}
-              onDelete={async () => attachments.remove(attachment)}
+              onDelete={async () => {
+                keepFocusFrom(index, attachment.id);
+                const result = await attachments.remove(attachment);
+                if (result.status === "error") {
+                  forget();
+                }
+                return result;
+              }}
             />
           ))}
-          {uploads.rows.map((row) => (
+          {uploadRows.map((row, index) => (
             <AttachmentUploadItem
               key={row.localId}
               row={row}
+              canRetry={row.canRetry && (!isFull || row.lostId !== null)}
               onCancel={() => {
+                keepFocusFrom(items.length + index, row.localId);
                 uploads.cancel(row.localId);
               }}
               onRetry={() => {
                 uploads.retry(row.localId);
               }}
               onDismiss={() => {
+                keepFocusFrom(items.length + index, row.localId);
                 uploads.dismiss(row.localId);
               }}
             />
@@ -153,6 +174,7 @@ export function CardAttachments({
 
       <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
         <Button
+          ref={fallbackRef}
           type="button"
           variant="ghost"
           disabled={!isLoaded || isFull}
@@ -176,18 +198,20 @@ export function CardAttachments({
         <span
           id={messageId}
           aria-live="polite"
-          className={cn(
-            "flex min-w-0 flex-1 items-center gap-1.5 text-[13px]/5",
-            notice?.tone === "error" ? "text-danger-text" : "text-fg-muted",
-          )}
+          className="flex min-w-0 flex-1 flex-wrap items-center gap-x-1.5 text-[13px]/5 text-fg-muted"
         >
-          {notice === null && isFull ? (
-            <>
+          {isFull && (
+            <span className="flex items-center gap-1.5">
               <CircleAlert aria-hidden className="size-3.5 shrink-0" />
-              Limite de {MAX_ATTACHMENTS} anexos
-            </>
+              Limite de {MAX_ATTACHMENTS} anexos{notice === null ? "" : "."}
+            </span>
+          )}
+          {notice === null ? (
+            !isFull && HINT
           ) : (
-            (notice?.message ?? HINT)
+            <span className={cn(notice.tone === "error" && "text-danger-text")}>
+              {notice.message}
+            </span>
           )}
         </span>
       </div>

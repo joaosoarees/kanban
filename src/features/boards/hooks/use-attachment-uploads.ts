@@ -1,49 +1,29 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
+import { toast } from "sonner";
 import type { AttachmentLookup } from "@/features/boards/hooks/use-card-attachments";
-import { ATTACHMENT_LIMIT_MESSAGE } from "@/features/boards/lib/attachment-files";
 import type { CardAttachment } from "@/features/boards/lib/card-attachment";
 import { putAttachment } from "@/features/boards/lib/put-attachment";
 import { createLimiter } from "@/features/boards/lib/upload-limiter";
+import {
+  isRetryable,
+  newUploadRow,
+  wasAborted,
+  type UploadRow,
+} from "@/features/boards/lib/upload-row";
 import {
   cancelAttachmentUploadAction,
   confirmAttachmentUploadAction,
   requestAttachmentUploadAction,
 } from "@/features/boards/server/attachment-upload-actions";
-import { FORBIDDEN, type ActionError } from "@/lib/action-result";
 import { runAction } from "@/lib/run-action";
 
 const MAX_PARALLEL = 3;
 const SEND_FAILED = "Não foi possível enviar.";
 const CONFIRM_LOST = "confirm-lost";
 
-export type UploadPhase = "waiting" | "sending" | "finishing" | "failed";
-
-export type UploadRow = {
-  localId: string;
-  file: File;
-  name: string;
-  phase: UploadPhase;
-  loaded: number;
-  message: string | null;
-  canRetry: boolean;
-};
-
 type CardRef = { workspaceId: string; boardId: string; cardId: string };
-
-function wasAborted(signal: AbortSignal) {
-  return signal.aborted;
-}
-
-function isRetryable(error: ActionError) {
-  return (
-    error.gone !== true &&
-    error.fieldErrors === undefined &&
-    error.message !== ATTACHMENT_LIMIT_MESSAGE &&
-    error.message !== FORBIDDEN.message
-  );
-}
 
 function cancelOnServer(ref: CardRef, attachmentId: string) {
   void runAction(
@@ -77,8 +57,9 @@ export function useAttachmentUploads({
 }: AttachmentUploadsOptions) {
   const [rows, setRows] = useState<UploadRow[]>([]);
   const [rowsCardId, setRowsCardId] = useState(cardId);
-  const controllers = useRef(new Map<string, AbortController>());
-  const limiter = useRef(createLimiter(MAX_PARALLEL));
+  const [controllers] = useState(() => new Map<string, AbortController>());
+  const [limiter] = useState(() => createLimiter(MAX_PARALLEL));
+  const lastLocalId = useRef(0);
 
   if (rowsCardId !== cardId) {
     setRowsCardId(cardId);
@@ -86,18 +67,17 @@ export function useAttachmentUploads({
   }
 
   useEffect(() => {
-    const running = controllers.current;
     const openCard = cardId;
     return () => {
       if (openCard === null) {
         return;
       }
-      for (const controller of running.values()) {
+      for (const controller of controllers.values()) {
         controller.abort();
       }
-      running.clear();
+      controllers.clear();
     };
-  }, [cardId]);
+  }, [cardId, controllers]);
 
   const update = (localId: string, change: Partial<UploadRow>) => {
     setRows((current) =>
@@ -107,8 +87,13 @@ export function useAttachmentUploads({
     );
   };
 
-  const fail = (localId: string, message: string, canRetry: boolean) => {
-    update(localId, { phase: "failed", message, canRetry, loaded: 0 });
+  const fail = (
+    localId: string,
+    message: string,
+    canRetry: boolean,
+    lostId: string | null = null,
+  ) => {
+    update(localId, { phase: "failed", message, canRetry, loaded: 0, lostId });
   };
 
   const finish = (localId: string, attachment: CardAttachment) => {
@@ -124,19 +109,28 @@ export function useAttachmentUploads({
   ) => {
     const found = await findUploaded(attachmentId);
     if (wasAborted(signal)) {
-      return;
+      return "settled";
     }
     if (typeof found === "object") {
       finish(localId, found);
-      return;
+      return "settled";
     }
-    if (found === "missing") {
-      cancelOnServer(ref, attachmentId);
+    if (found === "unknown") {
+      fail(localId, SEND_FAILED, true, attachmentId);
+      return "settled";
     }
-    fail(localId, SEND_FAILED, true);
+    cancelOnServer(ref, attachmentId);
+    return "missing";
   };
 
   const send = async (ref: CardRef, row: UploadRow, signal: AbortSignal) => {
+    if (
+      row.lostId !== null &&
+      (await settleLostConfirm(ref, row.localId, row.lostId, signal)) ===
+        "settled"
+    ) {
+      return;
+    }
     const requested = await runAction(
       async () =>
         requestAttachmentUploadAction(
@@ -190,6 +184,13 @@ export function useAttachmentUploads({
       CONFIRM_LOST,
     );
     if (wasAborted(signal)) {
+      if (confirmed.status === "error") {
+        toast.error(
+          confirmed.message === CONFIRM_LOST
+            ? `Não foi possível confirmar se “${row.name}” foi anexado ao card.`
+            : `“${row.name}” não foi anexado ao card.`,
+        );
+      }
       return;
     }
     if (confirmed.status === "success") {
@@ -197,7 +198,12 @@ export function useAttachmentUploads({
       return;
     }
     if (confirmed.message === CONFIRM_LOST) {
-      await settleLostConfirm(ref, row.localId, attachmentId, signal);
+      if (
+        (await settleLostConfirm(ref, row.localId, attachmentId, signal)) ===
+        "missing"
+      ) {
+        fail(row.localId, SEND_FAILED, true, attachmentId);
+      }
       return;
     }
     if (confirmed.gone === true) {
@@ -212,23 +218,23 @@ export function useAttachmentUploads({
     }
     const ref = { workspaceId, boardId, cardId };
     const controller = new AbortController();
-    controllers.current.set(row.localId, controller);
-    await limiter.current.acquire();
+    controllers.set(row.localId, controller);
+    await limiter.acquire();
     try {
       if (!controller.signal.aborted) {
         await send(ref, row, controller.signal);
       }
     } finally {
-      limiter.current.release();
-      if (controllers.current.get(row.localId) === controller) {
-        controllers.current.delete(row.localId);
+      limiter.release();
+      if (controllers.get(row.localId) === controller) {
+        controllers.delete(row.localId);
       }
     }
   };
 
   const stop = (localId: string) => {
-    controllers.current.get(localId)?.abort();
-    controllers.current.delete(localId);
+    controllers.get(localId)?.abort();
+    controllers.delete(localId);
     setRows((current) => current.filter((row) => row.localId !== localId));
   };
 
@@ -239,15 +245,10 @@ export function useAttachmentUploads({
       ({ phase }) => phase === "waiting" || phase === "sending",
     ),
     start: (files: { file: File; name: string }[]) => {
-      const added = files.map(({ file, name }): UploadRow => ({
-        localId: crypto.randomUUID(),
-        file,
-        name,
-        phase: "waiting",
-        loaded: 0,
-        message: null,
-        canRetry: false,
-      }));
+      const added = files.map(({ file, name }): UploadRow => {
+        lastLocalId.current += 1;
+        return newUploadRow(String(lastLocalId.current), file, name);
+      });
       setRows((current) => [...current, ...added]);
       for (const row of added) {
         void run(row);
@@ -270,10 +271,10 @@ export function useAttachmentUploads({
       void run(restarted);
     },
     cancelAll: () => {
-      for (const controller of controllers.current.values()) {
+      for (const controller of controllers.values()) {
         controller.abort();
       }
-      controllers.current.clear();
+      controllers.clear();
       setRows([]);
     },
   };
