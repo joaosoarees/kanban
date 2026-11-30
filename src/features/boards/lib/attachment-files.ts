@@ -4,6 +4,7 @@ import { codePointLength, hasVisibleText } from "@/lib/text";
 export const MAX_ATTACHMENT_BYTES = 10 * 1024 * 1024;
 export const MAX_ATTACHMENTS = 20;
 export const ATTACHMENT_NAME_MAX_LENGTH = 200;
+export const ATTACHMENT_LIMIT_MESSAGE = `O card já tem ${MAX_ATTACHMENTS} anexos.`;
 
 const DOCX =
   "application/vnd.openxmlformats-officedocument.wordprocessingml.document";
@@ -42,6 +43,10 @@ const NAME_EXTENSION_TYPES = {
   pptx: PPTX,
   zip: "application/zip",
 } as const satisfies Record<string, AttachmentType>;
+
+export const ATTACHMENT_ACCEPT = Object.keys(NAME_EXTENSION_TYPES)
+  .map((extension) => `.${extension}`)
+  .join(",");
 
 export function isAttachmentType(value: string): value is AttachmentType {
   return Object.hasOwn(ATTACHMENT_KEY_EXTENSIONS, value);
