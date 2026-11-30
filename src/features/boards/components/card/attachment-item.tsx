@@ -69,7 +69,7 @@ type AttachmentItemProps = {
   thumbnailBroken: boolean;
   onThumbnailFailed: () => void;
   onDownload: () => void;
-  onDelete: () => Promise<ActionResult>;
+  onDelete: () => Promise<ActionResult<{ removed: boolean }>>;
 };
 
 export function AttachmentItem({
@@ -161,11 +161,12 @@ export function AttachmentItem({
         finalFocus={() => !wasDeleted.current}
         onConfirm={async () => {
           const result = await onDelete();
-          if (result.status === "success") {
-            wasDeleted.current = true;
-            setIsDeleting(false);
+          if (result.status === "error") {
+            return result;
           }
-          return result;
+          wasDeleted.current = result.data.removed;
+          setIsDeleting(false);
+          return { status: "success", data: undefined };
         }}
       />
     </li>
