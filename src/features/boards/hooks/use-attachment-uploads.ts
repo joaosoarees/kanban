@@ -4,6 +4,7 @@ import { useEffect, useRef, useState } from "react";
 import { ATTACHMENT_LIMIT_MESSAGE } from "@/features/boards/lib/attachment-files";
 import type { CardAttachment } from "@/features/boards/lib/card-attachment";
 import { putAttachment } from "@/features/boards/lib/put-attachment";
+import { createLimiter } from "@/features/boards/lib/upload-limiter";
 import {
   cancelAttachmentUploadAction,
   confirmAttachmentUploadAction,
@@ -28,30 +29,6 @@ export type UploadRow = {
 };
 
 type CardRef = { workspaceId: string; boardId: string; cardId: string };
-
-function createLimiter(max: number) {
-  let active = 0;
-  const queue: (() => void)[] = [];
-  return {
-    acquire: async () => {
-      if (active < max) {
-        active += 1;
-        return;
-      }
-      await new Promise<void>((resolve) => {
-        queue.push(resolve);
-      });
-    },
-    release: () => {
-      const next = queue.shift();
-      if (next === undefined) {
-        active -= 1;
-        return;
-      }
-      next();
-    },
-  };
-}
 
 function wasAborted(signal: AbortSignal) {
   return signal.aborted;
