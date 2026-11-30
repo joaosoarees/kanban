@@ -53,7 +53,7 @@ O bun roda só no container `app`; não instale bun, hk ou pkl na máquina.
 - `docker compose exec app bun lint` / `bun check` / `bun test --isolate=modules` / `bun run build`: o mesmo que o CI roda
 - `npx prisma studio`: abre o Prisma Studio fora do container
 
-- `docker compose restart app`: reaplica dependências e migrations depois de `git pull` ou troca de branch
+- `docker compose up -d && docker compose restart app`: depois de `git pull` ou troca de branch, sobe os serviços novos do compose e reaplica dependências e migrations
 
 Os hooks nativos do git ficam em `.husky` e rodam no container: ele precisa estar ligado para commitar, e commits a partir de git worktrees são recusados.
 
