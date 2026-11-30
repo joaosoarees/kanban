@@ -35,10 +35,8 @@ export function CardAttachments({
   const today = useToday();
   const inputRef = useRef<HTMLInputElement>(null);
   const { items, status, notice } = attachments;
-  const { listRef, fallbackRef, keepFocusFrom, forget } = useFocusAfterRemove(
-    items,
-    uploads.rows,
-  );
+  const { listRef, fallbackRef, headingRef, keepFocusFrom, forget } =
+    useFocusAfterRemove(items, uploads.rows);
   const isLoaded = status === "ready" || status === "reloading";
   const count = isLoaded ? items.length : knownCount;
   const freeSlots = MAX_ATTACHMENTS - items.length - uploads.active.length;
@@ -68,7 +66,12 @@ export function CardAttachments({
       className="flex shrink-0 flex-col gap-2"
     >
       <div className="flex h-6 items-center gap-2.5">
-        <h3 id={headingId} className="text-sm font-medium">
+        <h3
+          ref={headingRef}
+          id={headingId}
+          tabIndex={-1}
+          className="text-sm font-medium"
+        >
           Anexos
         </h3>
         {count > 0 && (

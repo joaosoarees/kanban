@@ -8,6 +8,10 @@ function firstEnabledButton(row: Element | null | undefined) {
   return row?.querySelector<HTMLButtonElement>("button:enabled") ?? null;
 }
 
+function canFocus(element: HTMLElement | null): element is HTMLElement {
+  return element?.isConnected === true && !element.matches(":disabled");
+}
+
 function isFocusLost() {
   const active = document.activeElement;
   return (
@@ -23,6 +27,7 @@ export function useFocusAfterRemove(
 ) {
   const listRef = useRef<HTMLUListElement>(null);
   const fallbackRef = useRef<HTMLButtonElement>(null);
+  const headingRef = useRef<HTMLHeadingElement>(null);
   const pending = useRef<PendingFocus | null>(null);
 
   useEffect(() => {
@@ -38,14 +43,15 @@ export function useFocusAfterRemove(
     if (!isFocusLost()) {
       return;
     }
-    const next =
-      target.next?.isConnected === true ? target.next : fallbackRef.current;
-    next?.focus();
+    [target.next, fallbackRef.current, headingRef.current]
+      .find((element) => canFocus(element))
+      ?.focus();
   }, [items, uploads]);
 
   return {
     listRef,
     fallbackRef,
+    headingRef,
     keepFocusFrom: (position: number, key: string) => {
       const removed = listRef.current?.children.item(position);
       pending.current = {
