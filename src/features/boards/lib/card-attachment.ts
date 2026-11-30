@@ -19,6 +19,7 @@ export type CardAttachment = {
   uploadedAt: string;
   uploader: { id: string; name: string } | null;
   thumbnailUrl: string | null;
+  byViewer: boolean;
   canDelete: boolean;
 };
 
@@ -48,6 +49,7 @@ export function toCardAttachment(
     uploadedAt: row.uploadedAt.toISOString(),
     uploader: row.uploader,
     thumbnailUrl,
+    byViewer: row.uploader?.id === viewer.userId,
     canDelete:
       row.uploader?.id === viewer.userId ||
       can(viewer.role, "deleteAnyAttachment"),
