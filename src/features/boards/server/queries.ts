@@ -17,6 +17,7 @@ type CardRow = {
   commentCount: number;
   checklistTotal: number;
   checklistDone: number;
+  attachmentCount: number;
 };
 
 export async function getBoards(workspaceId: string) {
@@ -69,6 +70,12 @@ export const requireBoard = cache(
           FROM comments comment
           WHERE comment."cardId" = card.id
         ) AS "commentCount",
+        (
+          SELECT count(*)::int
+          FROM attachments attachment
+          WHERE attachment."cardId" = card.id
+            AND attachment.status = 'UPLOADED'
+        ) AS "attachmentCount",
         checklist.total AS "checklistTotal",
         checklist.done AS "checklistDone"
       FROM cards card
