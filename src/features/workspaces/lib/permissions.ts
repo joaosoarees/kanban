@@ -10,7 +10,8 @@ export type WorkspaceAction =
   | "manageBoards"
   | "manageColumns"
   | "manageCards"
-  | "deleteAnyComment";
+  | "deleteAnyComment"
+  | "deleteAnyAttachment";
 
 export type MemberTarget = { role: Role; isSelf: boolean };
 
@@ -39,6 +40,7 @@ const RULES: Record<WorkspaceAction, Rule> = {
   manageColumns: () => true,
   manageCards: () => true,
   deleteAnyComment: canManage,
+  deleteAnyAttachment: canManage,
 };
 
 export function can(

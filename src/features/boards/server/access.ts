@@ -27,6 +27,12 @@ export const COMMENT_GONE: ActionError = {
   gone: true,
 };
 
+export const ATTACHMENT_GONE: ActionError = {
+  status: "error",
+  message: "Esse anexo não existe mais. O card foi atualizado.",
+  gone: true,
+};
+
 export const CHECKLIST_ITEM_GONE: ActionError = {
   status: "error",
   message: "Esse item não existe mais. O card foi atualizado.",
