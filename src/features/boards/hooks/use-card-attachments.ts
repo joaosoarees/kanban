@@ -69,6 +69,8 @@ type ListStatus = "loading" | "reloading" | "failed" | "ready";
 
 export type AttachmentNotice = { tone: "error" | "info"; message: string };
 
+export type AttachmentLookup = CardAttachment | "missing" | "unknown";
+
 async function fetchAttachments(
   url: string,
 ): Promise<CardAttachment[] | "gone" | "failed"> {
@@ -108,6 +110,7 @@ export function useCardAttachments({
   const [brokenThumbnails, setBrokenThumbnails] = useState<string[]>([]);
   const [loadedUrl, setLoadedUrl] = useState(url);
   const cardGone = useEffectEvent(onCardGone);
+  const currentUrl = useRef(url);
   const thumbnailsReloaded = useRef<{ url: string | null; at: number } | null>(
     null,
   );
@@ -125,6 +128,10 @@ export function useCardAttachments({
     setNotice(null);
     setBrokenThumbnails([]);
   }
+
+  useEffect(() => {
+    currentUrl.current = url;
+  }, [url]);
 
   useEffect(() => {
     let ignore = false;
@@ -197,6 +204,9 @@ export function useCardAttachments({
         cache: "no-store",
         redirect: "manual",
       });
+      if (currentUrl.current !== url) {
+        return;
+      }
       if (response.type === "opaqueredirect") {
         setNotice(null);
         startDownload(downloadUrl);
@@ -214,7 +224,9 @@ export function useCardAttachments({
     } catch (caught) {
       console.error(caught);
     }
-    setNotice({ tone: "error", message: DOWNLOAD_FAILED });
+    if (currentUrl.current === url) {
+      setNotice({ tone: "error", message: DOWNLOAD_FAILED });
+    }
   };
 
   return {
@@ -235,6 +247,16 @@ export function useCardAttachments({
     },
     remove,
     download,
+    find: async (attachmentId: string): Promise<AttachmentLookup> => {
+      if (url === null) {
+        return "unknown";
+      }
+      const result = await fetchAttachments(url);
+      if (typeof result === "string") {
+        return "unknown";
+      }
+      return result.find(({ id }) => id === attachmentId) ?? "missing";
+    },
     fileUrl: (attachmentId: string) => `${url ?? ""}/${attachmentId}`,
     refuse: (message: string | null) => {
       setNotice(message === null ? null : { tone: "error", message });

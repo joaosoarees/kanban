@@ -178,12 +178,10 @@ export function CardAttachments({
           aria-live="polite"
           className={cn(
             "flex min-w-0 flex-1 items-center gap-1.5 text-[13px]/5",
-            isFull || notice?.tone !== "error"
-              ? "text-fg-muted"
-              : "text-danger-text",
+            notice?.tone === "error" ? "text-danger-text" : "text-fg-muted",
           )}
         >
-          {isFull ? (
+          {notice === null && isFull ? (
             <>
               <CircleAlert aria-hidden className="size-3.5 shrink-0" />
               Limite de {MAX_ATTACHMENTS} anexos

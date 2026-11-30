@@ -36,8 +36,12 @@ export async function removeObject(key: string) {
 }
 
 export async function discardPending(id: string, key: string) {
-  await db.attachment.deleteMany({ where: { id, status: "PENDING" } });
-  await removeObject(key);
+  const { count } = await db.attachment.deleteMany({
+    where: { id, status: "PENDING" },
+  });
+  if (count > 0) {
+    await removeObject(key);
+  }
 }
 
 export function finishAttachmentAction<T>(
