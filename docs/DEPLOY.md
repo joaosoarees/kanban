@@ -85,6 +85,7 @@ Criado à mão no console, uma vez, junto com o usuário IAM que assina as URLs.
 - Block Public Access todo ligado e Object Ownership em BucketOwnerEnforced.
 - Criptografia padrão do bucket (SSE-S3). Com SSE-KMS, o usuário precisaria também de `kms:Decrypt` e `kms:GenerateDataKey` na chave.
 - O bucket guarda só os anexos, todos sob `attachments/`.
+- O nome não leva ponto: com ponto, o certificado de `<bucket>.s3.<região>.amazonaws.com` não vale, e o navegador e o `curl` recusam a conexão.
 
 ### CORS
 
