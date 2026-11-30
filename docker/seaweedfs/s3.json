@@ -1,0 +1,11 @@
+{
+  "identities": [
+    {
+      "name": "kanban",
+      "credentials": [
+        { "accessKey": "kanban", "secretKey": "kanban-dev-secret" }
+      ],
+      "actions": ["Admin", "Read", "List", "Tagging", "Write"]
+    }
+  ]
+}
