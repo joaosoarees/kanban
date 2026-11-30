@@ -36,7 +36,8 @@ export function CardAttachments({
   const inputRef = useRef<HTMLInputElement>(null);
   const { items, status, notice } = attachments;
   const { listRef, fallbackRef, keepFocusFrom, forget } = useFocusAfterRemove(
-    items.length + uploads.rows.length,
+    items,
+    uploads.rows,
   );
   const isLoaded = status === "ready" || status === "reloading";
   const count = isLoaded ? items.length : knownCount;
@@ -135,7 +136,7 @@ export function CardAttachments({
                 void attachments.download(attachment);
               }}
               onDelete={async () => {
-                keepFocusFrom(index);
+                keepFocusFrom(index, attachment.id);
                 const result = await attachments.remove(attachment);
                 if (result.status === "error") {
                   forget();
@@ -150,14 +151,14 @@ export function CardAttachments({
               row={row}
               canRetry={row.canRetry && !isFull}
               onCancel={() => {
-                keepFocusFrom(items.length + index);
+                keepFocusFrom(items.length + index, row.localId);
                 uploads.cancel(row.localId);
               }}
               onRetry={() => {
                 uploads.retry(row.localId);
               }}
               onDismiss={() => {
-                keepFocusFrom(items.length + index);
+                keepFocusFrom(items.length + index, row.localId);
                 uploads.dismiss(row.localId);
               }}
             />
