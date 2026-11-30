@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
+import { toast } from "sonner";
 import type { AttachmentLookup } from "@/features/boards/hooks/use-card-attachments";
 import type { CardAttachment } from "@/features/boards/lib/card-attachment";
 import { putAttachment } from "@/features/boards/lib/put-attachment";
@@ -183,6 +184,13 @@ export function useAttachmentUploads({
       CONFIRM_LOST,
     );
     if (wasAborted(signal)) {
+      if (confirmed.status === "error") {
+        toast.error(
+          confirmed.message === CONFIRM_LOST
+            ? `Não foi possível confirmar se “${row.name}” foi anexado ao card.`
+            : `“${row.name}” não foi anexado ao card.`,
+        );
+      }
       return;
     }
     if (confirmed.status === "success") {
