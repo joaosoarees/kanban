@@ -1,9 +1,10 @@
 import "server-only";
+import { after } from "next/server";
 import * as z from "zod";
 import type { ActionResult } from "@/lib/action-result";
 import { revalidateWorkspace } from "@/features/workspaces/server/access";
 import { db } from "@/server/db";
-import { deleteObject } from "@/server/storage";
+import { deleteObject, deletePrefix } from "@/server/storage";
 
 export function parseAttachmentId(attachmentId: unknown) {
   const parsed = z.uuid().safeParse(attachmentId);
@@ -47,4 +48,35 @@ export function finishAttachmentAction<T>(
     revalidateWorkspace(slug);
   }
   return result;
+}
+
+export function cardAttachmentPrefix(workspaceId: string, cardId: string) {
+  return `attachments/${workspaceId}/${cardId}/`;
+}
+
+export function workspaceAttachmentPrefix(workspaceId: string) {
+  return `attachments/${workspaceId}/`;
+}
+
+export function purgeAttachmentsAfterResponse(prefixes: string[]) {
+  if (prefixes.length === 0) {
+    return;
+  }
+  after(async () => {
+    await Promise.all(
+      prefixes.map(async (prefix) => {
+        try {
+          await deletePrefix(prefix);
+        } catch (error) {
+          console.error(
+            JSON.stringify({
+              event: "attachment-prefix-not-deleted",
+              prefix,
+              error: error instanceof Error ? error.name : "UnknownError",
+            }),
+          );
+        }
+      }),
+    );
+  });
 }

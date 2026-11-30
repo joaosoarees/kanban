@@ -4,6 +4,10 @@ import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 import * as z from "zod";
 import {
+  purgeAttachmentsAfterResponse,
+  workspaceAttachmentPrefix,
+} from "@/features/boards/server/attachments";
+import {
   createWorkspaceSchema,
   renameWorkspaceSchema,
 } from "@/features/workspaces/lib/schemas";
@@ -138,6 +142,11 @@ export async function deleteWorkspaceAction(
     return FORBIDDEN;
   }
 
+  if (refused === null) {
+    purgeAttachmentsAfterResponse([
+      workspaceAttachmentPrefix(actor.workspaceId),
+    ]);
+  }
   revalidatePath("/", "layout");
   return redirect("/");
 }
