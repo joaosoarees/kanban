@@ -1,11 +1,28 @@
 {
   "identities": [
     {
-      "name": "kanban",
+      "name": "kanban-app",
       "credentials": [
-        { "accessKey": "kanban", "secretKey": "kanban-dev-secret" }
+        {
+          "accessKey": "kanban",
+          "secretKey": "kanban-dev-secret"
+        }
       ],
-      "actions": ["Admin", "Read", "List", "Tagging", "Write"]
+      "actions": [
+        "Read:kanban-attachments",
+        "Write:kanban-attachments",
+        "List:kanban-attachments"
+      ]
+    },
+    {
+      "name": "kanban-init",
+      "credentials": [
+        {
+          "accessKey": "kanban-init",
+          "secretKey": "kanban-init-dev-secret"
+        }
+      ],
+      "actions": ["Admin"]
     }
   ]
 }

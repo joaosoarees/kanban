@@ -47,13 +47,16 @@ services:
     entrypoint: ["sh", "-c"]
     command:
       - >-
+        i=0;
         until aws s3api head-bucket --bucket kanban-attachments 2>/dev/null ||
         aws s3api create-bucket --bucket kanban-attachments >/dev/null 2>&1;
-        do sleep 1; done;
+        do i=$$((i + 1));
+        if [ $$i -ge 60 ]; then aws s3api create-bucket --bucket kanban-attachments; exit 1; fi;
+        sleep 1; done;
         aws s3api put-bucket-cors --bucket kanban-attachments --cors-configuration file:///cors.json
     environment:
-      AWS_ACCESS_KEY_ID: kanban
-      AWS_SECRET_ACCESS_KEY: kanban-dev-secret
+      AWS_ACCESS_KEY_ID: kanban-init
+      AWS_SECRET_ACCESS_KEY: kanban-init-dev-secret
       AWS_REGION: us-east-1
       AWS_ENDPOINT_URL: http://seaweedfs:8333
     volumes:
