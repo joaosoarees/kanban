@@ -2,48 +2,27 @@
 
 import { useEffect, useRef, useState } from "react";
 import type { AttachmentLookup } from "@/features/boards/hooks/use-card-attachments";
-import { ATTACHMENT_LIMIT_MESSAGE } from "@/features/boards/lib/attachment-files";
 import type { CardAttachment } from "@/features/boards/lib/card-attachment";
 import { putAttachment } from "@/features/boards/lib/put-attachment";
 import { createLimiter } from "@/features/boards/lib/upload-limiter";
+import {
+  isRetryable,
+  newUploadRow,
+  wasAborted,
+  type UploadRow,
+} from "@/features/boards/lib/upload-row";
 import {
   cancelAttachmentUploadAction,
   confirmAttachmentUploadAction,
   requestAttachmentUploadAction,
 } from "@/features/boards/server/attachment-upload-actions";
-import { FORBIDDEN, type ActionError } from "@/lib/action-result";
 import { runAction } from "@/lib/run-action";
 
 const MAX_PARALLEL = 3;
 const SEND_FAILED = "Não foi possível enviar.";
 const CONFIRM_LOST = "confirm-lost";
 
-export type UploadPhase = "waiting" | "sending" | "finishing" | "failed";
-
-export type UploadRow = {
-  localId: string;
-  file: File;
-  name: string;
-  phase: UploadPhase;
-  loaded: number;
-  message: string | null;
-  canRetry: boolean;
-};
-
 type CardRef = { workspaceId: string; boardId: string; cardId: string };
-
-function wasAborted(signal: AbortSignal) {
-  return signal.aborted;
-}
-
-function isRetryable(error: ActionError) {
-  return (
-    error.gone !== true &&
-    error.fieldErrors === undefined &&
-    error.message !== ATTACHMENT_LIMIT_MESSAGE &&
-    error.message !== FORBIDDEN.message
-  );
-}
 
 function cancelOnServer(ref: CardRef, attachmentId: string) {
   void runAction(
@@ -241,15 +220,7 @@ export function useAttachmentUploads({
     start: (files: { file: File; name: string }[]) => {
       const added = files.map(({ file, name }): UploadRow => {
         lastLocalId.current += 1;
-        return {
-          localId: String(lastLocalId.current),
-          file,
-          name,
-          phase: "waiting",
-          loaded: 0,
-          message: null,
-          canRetry: false,
-        };
+        return newUploadRow(String(lastLocalId.current), file, name);
       });
       setRows((current) => [...current, ...added]);
       for (const row of added) {

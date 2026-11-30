@@ -6,7 +6,7 @@ import {
   AttachmentIcon,
   AttachmentName,
 } from "@/features/boards/components/card/attachment-item";
-import type { UploadRow } from "@/features/boards/hooks/use-attachment-uploads";
+import type { UploadRow } from "@/features/boards/lib/upload-row";
 import {
   formatFileSize,
   uploadPercent,
