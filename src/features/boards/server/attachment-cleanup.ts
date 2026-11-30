@@ -6,7 +6,7 @@ const CLEANUP_INTERVAL_MS = 60 * 60 * 1000;
 const ORPHAN_AGE_MS = 60 * 60 * 1000;
 const ATTACHMENTS_PREFIX = "attachments/";
 const FIRST_CLEANUP_DELAY_MS = 60 * 1000;
-const CLEANUP_TIMEOUT_MS = 15 * 60 * 1000;
+const CLEANUP_TIMEOUT_MS = 50 * 60 * 1000;
 const CLEANUP_LOCK = "attachment-cleanup";
 
 const cleanup = globalThis as typeof globalThis & {
