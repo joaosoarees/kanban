@@ -110,6 +110,7 @@ export function useCardAttachments({
   const [brokenThumbnails, setBrokenThumbnails] = useState<string[]>([]);
   const [loadedUrl, setLoadedUrl] = useState(url);
   const cardGone = useEffectEvent(onCardGone);
+  const currentUrl = useRef(url);
   const thumbnailsReloaded = useRef<{ url: string | null; at: number } | null>(
     null,
   );
@@ -127,6 +128,10 @@ export function useCardAttachments({
     setNotice(null);
     setBrokenThumbnails([]);
   }
+
+  useEffect(() => {
+    currentUrl.current = url;
+  }, [url]);
 
   useEffect(() => {
     let ignore = false;
@@ -199,6 +204,9 @@ export function useCardAttachments({
         cache: "no-store",
         redirect: "manual",
       });
+      if (currentUrl.current !== url) {
+        return;
+      }
       if (response.type === "opaqueredirect") {
         setNotice(null);
         startDownload(downloadUrl);
@@ -216,7 +224,9 @@ export function useCardAttachments({
     } catch (caught) {
       console.error(caught);
     }
-    setNotice({ tone: "error", message: DOWNLOAD_FAILED });
+    if (currentUrl.current === url) {
+      setNotice({ tone: "error", message: DOWNLOAD_FAILED });
+    }
   };
 
   return {
