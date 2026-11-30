@@ -20,6 +20,7 @@ import {
 } from "@/features/boards/server/attachment-queries";
 import {
   attachmentCardScope,
+  cardAttachmentPrefix,
   discardPending,
   finishAttachmentAction,
   parseAttachmentId,
@@ -94,7 +95,7 @@ export async function requestAttachmentUploadAction(
   if (contentType === null) {
     return INVALID;
   }
-  const key = `attachments/${actor.workspaceId}/${ref.cardId}/${crypto.randomUUID()}.${ATTACHMENT_KEY_EXTENSIONS[contentType]}`;
+  const key = `${cardAttachmentPrefix(actor.workspaceId, ref.cardId)}${crypto.randomUUID()}.${ATTACHMENT_KEY_EXTENSIONS[contentType]}`;
 
   const result = await transact(
     async (tx): Promise<ActionResult<{ id: string }>> => {

@@ -50,12 +50,12 @@ export function finishAttachmentAction<T>(
   return result;
 }
 
-export function cardAttachmentPrefix(workspaceId: string, cardId: string) {
-  return `attachments/${workspaceId}/${cardId}/`;
+export function workspaceAttachmentPrefix(workspaceId: string) {
+  return `attachments/${workspaceId.toLowerCase()}/`;
 }
 
-export function workspaceAttachmentPrefix(workspaceId: string) {
-  return `attachments/${workspaceId}/`;
+export function cardAttachmentPrefix(workspaceId: string, cardId: string) {
+  return `${workspaceAttachmentPrefix(workspaceId)}${cardId.toLowerCase()}/`;
 }
 
 export function purgeAttachmentsAfterResponse(prefixes: string[]) {
