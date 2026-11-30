@@ -77,8 +77,8 @@ export function useAttachmentUploads({
 }: AttachmentUploadsOptions) {
   const [rows, setRows] = useState<UploadRow[]>([]);
   const [rowsCardId, setRowsCardId] = useState(cardId);
-  const controllers = useRef(new Map<string, AbortController>());
-  const limiter = useRef(createLimiter(MAX_PARALLEL));
+  const [controllers] = useState(() => new Map<string, AbortController>());
+  const [limiter] = useState(() => createLimiter(MAX_PARALLEL));
   const lastLocalId = useRef(0);
 
   if (rowsCardId !== cardId) {
@@ -87,18 +87,17 @@ export function useAttachmentUploads({
   }
 
   useEffect(() => {
-    const running = controllers.current;
     const openCard = cardId;
     return () => {
       if (openCard === null) {
         return;
       }
-      for (const controller of running.values()) {
+      for (const controller of controllers.values()) {
         controller.abort();
       }
-      running.clear();
+      controllers.clear();
     };
-  }, [cardId]);
+  }, [cardId, controllers]);
 
   const update = (localId: string, change: Partial<UploadRow>) => {
     setRows((current) =>
@@ -213,23 +212,23 @@ export function useAttachmentUploads({
     }
     const ref = { workspaceId, boardId, cardId };
     const controller = new AbortController();
-    controllers.current.set(row.localId, controller);
-    await limiter.current.acquire();
+    controllers.set(row.localId, controller);
+    await limiter.acquire();
     try {
       if (!controller.signal.aborted) {
         await send(ref, row, controller.signal);
       }
     } finally {
-      limiter.current.release();
-      if (controllers.current.get(row.localId) === controller) {
-        controllers.current.delete(row.localId);
+      limiter.release();
+      if (controllers.get(row.localId) === controller) {
+        controllers.delete(row.localId);
       }
     }
   };
 
   const stop = (localId: string) => {
-    controllers.current.get(localId)?.abort();
-    controllers.current.delete(localId);
+    controllers.get(localId)?.abort();
+    controllers.delete(localId);
     setRows((current) => current.filter((row) => row.localId !== localId));
   };
 
@@ -274,10 +273,10 @@ export function useAttachmentUploads({
       void run(restarted);
     },
     cancelAll: () => {
-      for (const controller of controllers.current.values()) {
+      for (const controller of controllers.values()) {
         controller.abort();
       }
-      controllers.current.clear();
+      controllers.clear();
       setRows([]);
     },
   };
