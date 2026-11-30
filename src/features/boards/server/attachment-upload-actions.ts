@@ -107,7 +107,7 @@ export async function requestAttachmentUploadAction(
       const counted = await tx.$queryRaw<{ count: number }[]>`
         SELECT count(*)::int AS count FROM attachments
         WHERE "cardId" = ${ref.cardId}::uuid
-          AND (status = 'UPLOADED' OR "pendingUntil" > now())
+          AND (status = 'UPLOADED' OR "pendingUntil" > statement_timestamp())
       `;
       if ((counted.at(0)?.count ?? 0) >= MAX_ATTACHMENTS) {
         return ATTACHMENT_LIMIT;
@@ -118,7 +118,7 @@ export async function requestAttachmentUploadAction(
           ("cardId", "uploaderId", key, "originalName", "contentType", size, "pendingUntil")
         VALUES (
           ${ref.cardId}::uuid, ${actor.userId}::uuid, ${key}, ${name},
-          ${contentType}, ${size}, now() + interval '1 hour'
+          ${contentType}, ${size}, statement_timestamp() + interval '1 hour'
         )
         RETURNING id
       `;
@@ -188,7 +188,7 @@ export async function confirmAttachmentUploadAction(
       WHERE id = ${id}::uuid
         AND "cardId" = ${ref.cardId}::uuid
         AND status = 'PENDING'
-        AND "pendingUntil" > now()
+        AND "pendingUntil" > statement_timestamp()
       RETURNING "originalName"
     `;
     const row = confirmed.at(0);
