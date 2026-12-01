@@ -1,42 +1,56 @@
+# syntax=docker/dockerfile:1
+
+FROM node:24-trixie-slim AS bun-version
+
+COPY package.json /tmp/package.json
+RUN node -p "require('/tmp/package.json').packageManager" > /bun-version
+
 FROM node:24-trixie-slim AS base
 
 RUN apt-get update \
   && apt-get install -y --no-install-recommends ca-certificates openssl \
   && rm -rf /var/lib/apt/lists/*
 
-COPY package.json /tmp/package.json
-RUN npm install --global --no-fund --no-audit "$(node -p "require('/tmp/package.json').packageManager")" \
-  && rm /tmp/package.json
+COPY --from=bun-version /bun-version /tmp/bun-version
+RUN npm install --global --no-fund --no-audit "$(cat /tmp/bun-version)" \
+  && rm /tmp/bun-version
 
 WORKDIR /app
 
 FROM base AS deps
 
-COPY package.json bun.lock bunfig.toml prisma7.config.ts ./
-COPY prisma ./prisma
-RUN bun install --frozen-lockfile --ignore-scripts \
-  && bunx prisma generate
+COPY package.json bun.lock bunfig.toml ./
+RUN --mount=type=cache,id=kanban-bun-cache,target=/root/.bun/install/cache,sharing=locked \
+  bun install --frozen-lockfile --ignore-scripts
 
-FROM deps AS migrator
+FROM base AS migrator
 
 WORKDIR /migrator
 COPY docker/migrator/package.json docker/migrator/bun.lock ./
-RUN bun install --frozen-lockfile --production \
-  && node -e ' \
-    const app = require("/app/node_modules/prisma/package.json").version; \
+RUN --mount=type=cache,id=kanban-bun-cache,target=/root/.bun/install/cache,sharing=locked \
+  bun install --frozen-lockfile --production
+COPY --from=deps /app/node_modules/prisma/package.json /tmp/app-prisma.json
+RUN node -e ' \
+    const app = require("/tmp/app-prisma.json").version; \
     const migrator = require("./node_modules/prisma/package.json").version; \
     if (app !== migrator) { \
       console.error(`docker/migrator has prisma ${migrator}, the app has ${app}: update docker/migrator/package.json and its bun.lock`); \
       process.exit(1); \
     } \
   ' \
-  && cp -r /app/prisma7.config.ts /app/prisma ./
+  && rm /tmp/app-prisma.json
+COPY prisma7.config.ts ./
+COPY prisma ./prisma
 
 FROM deps AS build
 
-COPY . .
+COPY prisma7.config.ts ./
+COPY prisma/schema.prisma ./prisma/
+RUN bunx prisma generate
+COPY --exclude=prisma/migrations --exclude=docker . .
 ENV NEXT_TELEMETRY_DISABLED=1
-RUN mkdir -p public && bun run build
+RUN --mount=type=cache,id=kanban-next-cache,target=/app/.next/cache \
+  mkdir -p public && bun run build
 
 FROM gcr.io/distroless/nodejs24-debian13:nonroot AS runner
 

@@ -3,7 +3,7 @@ description: Bun and its package cache restored, dependencies installed, within 
 inputs:
   budget:
     description: Seconds the setup may take
-    default: "15"
+    default: "20"
 runs:
   using: composite
   steps:
