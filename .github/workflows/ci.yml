@@ -75,8 +75,6 @@ jobs:
           context: .
           file: Dockerfile.prod
           target: runner
-          cache-from: type=gha,scope=image
-          cache-to: type=gha,scope=image,mode=max
       - uses: ./.github/actions/budget
         with:
           seconds: 300
