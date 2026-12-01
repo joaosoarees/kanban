@@ -61,6 +61,7 @@ jobs:
 
   image:
     runs-on: ubuntu-latest
+    timeout-minutes: 5
     env:
       DOCKER_BUILD_SUMMARY: false
       DOCKER_BUILD_RECORD_UPLOAD: false
