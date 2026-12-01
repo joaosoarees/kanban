@@ -59,9 +59,31 @@ jobs:
         with:
           seconds: 45
 
+  image:
+    runs-on: ubuntu-latest
+    env:
+      DOCKER_BUILD_SUMMARY: false
+      DOCKER_BUILD_RECORD_UPLOAD: false
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          filter: blob:none
+      - run: echo "JOB_START=$(date +%s)" >> "$GITHUB_ENV"
+      - uses: docker/setup-buildx-action@v4
+      - uses: docker/build-push-action@v7
+        with:
+          context: .
+          file: Dockerfile.prod
+          target: runner
+          cache-from: type=gha,scope=image
+          cache-to: type=gha,scope=image,mode=max
+      - uses: ./.github/actions/budget
+        with:
+          seconds: 300
+
   check:
     if: ${{ always() }}
-    needs: [checks, test, build]
+    needs: [checks, test, build, image]
     runs-on: ubuntu-latest
     steps:
       - run: echo '${{ toJSON(needs) }}' | jq -e 'all(.[]; .result == "success")'
