@@ -55,8 +55,8 @@ Na Application, todas só de runtime, para não virarem build args:
 | `MAIL_FROM`                                                  | remetente dos e-mails do app, num endereço do domínio verificado no SES                                 |
 | `AWS_REGION`                                                 | `sa-east-1`                                                                                             |
 | `AWS_ACCESS_KEY_ID`, `AWS_SECRET_ACCESS_KEY`                 | chave do usuário IAM `kanban-mailer`, só com `ses:SendRawEmail` na identidade do domínio em `sa-east-1` |
-| `ATTACHMENTS_BUCKET`                                         | nome do bucket privado dos anexos (ver [Bucket dos anexos](#bucket-dos-anexos))                         |
-| `ATTACHMENTS_REGION`                                         | região do bucket dos anexos                                                                             |
+| `ATTACHMENTS_BUCKET`                                         | o mesmo bucket do `BACKUP_S3_BUCKET` (ver [Bucket dos anexos](#bucket-dos-anexos))                      |
+| `ATTACHMENTS_REGION`                                         | região do bucket, `sa-east-1`                                                                           |
 | `ATTACHMENTS_ACCESS_KEY_ID`, `ATTACHMENTS_SECRET_ACCESS_KEY` | chave do usuário IAM só dos anexos, com a política de [Bucket dos anexos](#bucket-dos-anexos)           |
 | `ATTACHMENTS_ENDPOINT`, `ATTACHMENTS_PUBLIC_ENDPOINT`        | vazias no S3; só o desenvolvimento local aponta para o SeaweedFS                                        |
 
@@ -80,12 +80,17 @@ No GitHub, no environment `production`:
 
 ## Bucket dos anexos
 
-Criado à mão no console, uma vez, junto com o usuário IAM que assina as URLs. O nome e a região vão para `ATTACHMENTS_BUCKET` e `ATTACHMENTS_REGION`.
+Os anexos ficam na pasta `attachments/` do mesmo bucket dos backups (`BACKUP_S3_BUCKET`), com um usuário IAM só deles, `kanban-attachments`, separado da chave do backup: a chave dos anexos fica no app, que está na internet, e não pode ler nem apagar os dumps do banco.
+
+O bucket precisa continuar assim:
 
 - Block Public Access todo ligado e Object Ownership em BucketOwnerEnforced.
-- Criptografia padrão do bucket (SSE-S3). Com SSE-KMS, o usuário precisaria também de `kms:Decrypt` e `kms:GenerateDataKey` na chave.
-- O bucket guarda só os anexos, todos sob `attachments/`.
-- O nome não leva ponto: com ponto, o certificado de `<bucket>.s3.<região>.amazonaws.com` não vale, e o navegador e o `curl` recusam a conexão.
+- Criptografia padrão SSE-S3. Com SSE-KMS, o usuário dos anexos precisaria também de `kms:Decrypt` e `kms:GenerateDataKey` na chave.
+- Toda regra de ciclo de vida com o prefixo do backup (hoje `backups/` e `data/coolify/backups/`, que expiram em 30 dias). Uma regra sem prefixo, ou com um prefixo que cubra `attachments/`, apagaria ou arquivaria anexos que o banco ainda lista.
+- Sem versionamento e sem Object Lock. Com versionamento, excluir um anexo só deixaria um marcador, e o arquivo continuaria guardado e cobrado; seria preciso uma regra que expire as versões antigas de `attachments/`.
+- O `BACKUP_S3_PATH` nunca pode ficar dentro de `attachments/`: a limpeza do app apaga todo objeto de `attachments/` com mais de 1 hora que não tenha linha no banco, e os dumps seriam apagados como sobras. O backup, por sua vez, só apaga o que tem o prefixo `kanban-` dentro do `BACKUP_S3_PATH`, e nenhuma chave de anexo começa assim.
+
+O nome do bucket tem ponto. O SDK percebe e assina as URLs no endereço path-style (`https://s3.<região>.amazonaws.com/<bucket>/<chave>`), onde o certificado vale; o endereço `<bucket>.s3.<região>.amazonaws.com` falharia no TLS.
 
 ### CORS
 
@@ -109,7 +114,7 @@ Em Permissions > Cross-origin resource sharing (CORS), no formato do console:
 
 ### Usuário IAM
 
-Um usuário só dos anexos, separado do `kanban-mailer`, com esta política (customer managed, `<bucket>` trocado pelo nome):
+`kanban-attachments`, sem acesso ao console, com só esta política gerenciada, também chamada `kanban-attachments` (`<bucket>` trocado pelo nome):
 
 ```json
 {
@@ -131,7 +136,7 @@ Um usuário só dos anexos, separado do `kanban-mailer`, com esta política (cus
 }
 ```
 
-- `s3:ListBucket` fica sem condição de `s3:prefix`. A limpeza lista `attachments/` e a exclusão de um card ou workspace lista o prefixo dele (`attachments/<workspaceId>/<cardId>/`); uma condição `StringEquals` em `attachments/` recusaria essas listagens e deixaria os objetos para trás.
+- `s3:ListBucket` fica sem condição de `s3:prefix`, mesmo com o bucket compartilhado: o usuário vê os nomes dos arquivos de backup, mas não os lê nem apaga. A limpeza lista `attachments/` e a exclusão de um card ou workspace lista o prefixo dele (`attachments/<workspaceId>/<cardId>/`); uma condição `StringEquals` em `attachments/` recusaria essas listagens e deixaria os objetos para trás.
 - O `s3:ListBucket` também decide a resposta do `HeadObject` a uma chave ausente: 404 para quem o tem, 403 para quem não tem. A confirmação de um envio trata o 404 como "o arquivo não chegou"; um 403 viraria um erro inesperado.
 - `HeadObject` usa `s3:GetObject`, e o `DeleteObjects` confere `s3:DeleteObject` chave por chave.
 
@@ -149,13 +154,15 @@ O primeiro tem que falhar com `(404) ... Not Found`; um `(403) ... Forbidden` qu
 O preflight do CORS não precisa de credencial:
 
 ```sh
-curl -si -X OPTIONS "https://<bucket>.s3.<região>.amazonaws.com/attachments/x" \
+curl -si -X OPTIONS "https://s3.<região>.amazonaws.com/<bucket>/attachments/x" \
   -H 'Origin: <APP_URL>' \
   -H 'Access-Control-Request-Method: PUT' \
   -H 'Access-Control-Request-Headers: content-type,if-none-match'
 ```
 
-Tem que responder 200 com `Access-Control-Allow-Origin: <APP_URL>`. Com outra origem, ou com um cabeçalho a mais, a resposta vem sem nenhum `Access-Control-*`.
+Tem que responder 200 com `Access-Control-Allow-Origin: <APP_URL>`. Com outra origem, ou com um cabeçalho a mais, o S3 responde 403 sem nenhum `Access-Control-*`.
+
+Por fim, com a chave dos anexos, gravar, ler e apagar um arquivo em `attachments/` tem que funcionar, e em `backups/` ler tem que dar `(403) Forbidden` e gravar, `AccessDenied`. Tudo isso foi conferido em 01/12/2026, quando o usuário foi criado.
 
 ## Rate limit
 
