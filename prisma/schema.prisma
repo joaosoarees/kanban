@@ -25,6 +25,7 @@ model User {
   inviteSends   InviteSend[]
   comments      Comment[]
   activities    CardActivity[]
+  attachments   Attachment[]
 
   @@map("users")
 }
@@ -157,6 +158,7 @@ model Card {
   comments       Comment[]
   checklistItems ChecklistItem[]
   activities     CardActivity[]
+  attachments    Attachment[]
 
   @@unique([columnId, position])
   @@index([assigneeId])
@@ -240,6 +242,8 @@ enum CardActivityType {
   LABEL_ADDED
   LABEL_REMOVED
   CHECKLIST_ITEM_COMPLETION_CHANGED
+  ATTACHMENT_ADDED
+  ATTACHMENT_REMOVED
 }
 
 model CardActivity {
@@ -256,4 +260,31 @@ model CardActivity {
   @@index([cardId, id])
   @@index([actorId])
   @@map("card_activities")
+}
+
+enum AttachmentStatus {
+  PENDING
+  UPLOADED
+}
+
+model Attachment {
+  id           String           @id @default(dbgenerated("uuidv7()")) @db.Uuid
+  cardId       String           @db.Uuid
+  uploaderId   String?          @db.Uuid
+  key          String           @unique
+  originalName String
+  contentType  String
+  size         Int
+  status       AttachmentStatus @default(PENDING)
+  pendingUntil DateTime?        @db.Timestamptz(3)
+  createdAt    DateTime         @default(now()) @db.Timestamptz(3)
+  uploadedAt   DateTime?        @db.Timestamptz(3)
+
+  card     Card  @relation(fields: [cardId], references: [id], onDelete: Cascade)
+  uploader User? @relation(fields: [uploaderId], references: [id], onDelete: SetNull)
+
+  @@index([cardId, id])
+  @@index([uploaderId])
+  @@index([pendingUntil])
+  @@map("attachments")
 }

@@ -1,7 +1,7 @@
 "use client";
 
 import { useRouter } from "next/navigation";
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useEffectEvent, useRef, useState } from "react";
 import { toast } from "sonner";
 import { ConfirmDialog } from "@/components/confirm-dialog";
 import { Dialog, DialogContent } from "@/components/ui/dialog";
@@ -10,6 +10,8 @@ import type {
   BoardColumn,
   CardUpdate,
 } from "@/features/boards/hooks/use-board-columns";
+import { useAttachmentUploads } from "@/features/boards/hooks/use-attachment-uploads";
+import { useCardAttachments } from "@/features/boards/hooks/use-card-attachments";
 import { useCardChecklist } from "@/features/boards/hooks/use-card-checklist";
 import { useCardComments } from "@/features/boards/hooks/use-card-comments";
 import { useCardDescription } from "@/features/boards/hooks/use-card-description";
@@ -17,6 +19,7 @@ import { useChecklistForms } from "@/features/boards/hooks/use-checklist-forms";
 import { useCommentForms } from "@/features/boards/hooks/use-comment-forms";
 import { locateCard } from "@/features/boards/lib/card-moves";
 import { pushCardUrl, replaceCardUrl } from "@/features/boards/lib/card-url";
+import { useUnsavedChangesWarning } from "@/hooks/use-unsaved-changes-warning";
 import type { ActionResult } from "@/lib/action-result";
 
 const DISCARDED: ActionResult = { status: "success", data: undefined };
@@ -91,6 +94,20 @@ export function CardDialog({
     cardId,
     checklist,
   });
+  const attachments = useCardAttachments({
+    workspaceId,
+    boardId,
+    cardId,
+    onCardGone: refreshBoard,
+  });
+  const uploads = useAttachmentUploads({
+    workspaceId,
+    boardId,
+    cardId,
+    onUploaded: attachments.added,
+    findUploaded: attachments.find,
+    onCardGone: refreshBoard,
+  });
   const comments = useCardComments(workspaceId, boardId, cardId, refreshBoard);
   const commentForms = useCommentForms({
     workspaceId,
@@ -99,17 +116,34 @@ export function CardDialog({
     comments,
   });
 
+  const uploading = uploads.cancellable.map(({ name }) => name);
   const unsavedCount = [
     description.isDirty,
     checklistForms.isDirty,
     commentForms.unsaved !== null,
+    uploading.length > 0,
   ].filter(Boolean).length;
   const isDirty = unsavedCount > 0;
   const isLeaving = cardId !== null && requestedId !== cardId && isDirty;
 
+  const isAbandoned = isDiscarding && !isDirty;
+  const closeAbandoned = useEffectEvent(close);
+
+  useUnsavedChangesWarning(uploading.length > 0);
+
   if (requestedId !== shownId && !isLeaving) {
     setShownId(requestedId);
   }
+
+  if (discardingId !== null && discardingId !== cardId) {
+    setDiscardingId(null);
+  }
+
+  useEffect(() => {
+    if (isAbandoned) {
+      closeAbandoned();
+    }
+  }, [isAbandoned]);
 
   useEffect(() => {
     if (shownId === null) {
@@ -169,6 +203,8 @@ export function CardDialog({
           description={description}
           checklist={checklist}
           checklistForms={checklistForms}
+          attachments={attachments}
+          uploads={uploads}
           comments={comments}
           commentForms={commentForms}
           onCardGone={refreshBoard}
@@ -176,6 +212,7 @@ export function CardDialog({
             description.cancel();
             checklistForms.discard();
             commentForms.discard();
+            uploads.cancelAll();
             onDeleted({ id: card.id, columnId: column.id, index });
             close();
           }}
@@ -184,7 +221,7 @@ export function CardDialog({
         />
 
         <ConfirmDialog
-          open={isDiscarding || isLeaving}
+          open={(isDiscarding && isDirty) || isLeaving}
           onOpenChange={(open) => {
             if (open) {
               return;
@@ -198,15 +235,19 @@ export function CardDialog({
           description={
             unsavedCount > 1
               ? "Há alterações no card que ainda não foram salvas e serão perdidas."
-              : description.isDirty
-                ? "A descrição editada ainda não foi salva e será perdida."
-                : checklistForms.isDirty
-                  ? "O item do checklist ainda não foi salvo e será perdido."
-                  : commentForms.unsaved === "both"
-                    ? "Há comentários escritos ou editados que ainda não foram salvos e serão perdidos."
-                    : commentForms.unsaved === "edit"
-                      ? "A edição do comentário ainda não foi salva e será perdida."
-                      : "O comentário escrito ainda não foi enviado e será perdido."
+              : uploading.length > 1
+                ? `Os envios de ${uploading.length} arquivos serão cancelados.`
+                : uploading.length === 1
+                  ? `O envio de “${uploading.join("")}” será cancelado.`
+                  : description.isDirty
+                    ? "A descrição editada ainda não foi salva e será perdida."
+                    : checklistForms.isDirty
+                      ? "O item do checklist ainda não foi salvo e será perdido."
+                      : commentForms.unsaved === "both"
+                        ? "Há comentários escritos ou editados que ainda não foram salvos e serão perdidos."
+                        : commentForms.unsaved === "edit"
+                          ? "A edição do comentário ainda não foi salva e será perdida."
+                          : "O comentário escrito ainda não foi enviado e será perdido."
           }
           confirmLabel="Descartar"
           pendingLabel="Descartando…"
@@ -216,6 +257,7 @@ export function CardDialog({
             description.cancel();
             checklistForms.discard();
             commentForms.discard();
+            uploads.cancelAll();
             if (!isLeaving) {
               close();
             }

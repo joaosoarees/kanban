@@ -1,4 +1,4 @@
-import { AlignLeft, ListChecks, MessageSquare } from "lucide-react";
+import { AlignLeft, ListChecks, MessageSquare, Paperclip } from "lucide-react";
 import type { ComponentProps } from "react";
 import { useBoardMeta } from "@/features/boards/components/board/board-meta";
 import { DueBadge } from "@/features/boards/components/card/due-badge";
@@ -35,6 +35,7 @@ function CardContent({ card }: { card: BoardCardData }) {
         assignee !== undefined ||
         card.commentCount > 0 ||
         card.checklistTotal > 0 ||
+        card.attachmentCount > 0 ||
         card.dueOn !== null ||
         card.completed) && (
         <span className="flex w-full items-end justify-between gap-2">
@@ -84,6 +85,17 @@ function CardContent({ card }: { card: BoardCardData }) {
                   {card.commentCount === 1
                     ? "1 comentário"
                     : `${card.commentCount} comentários`}
+                </span>
+              </span>
+            )}
+            {card.attachmentCount > 0 && (
+              <span className="relative flex h-[22px] items-center gap-[3px] text-xs font-medium text-fg-muted">
+                <Paperclip aria-hidden className="size-3" />
+                <span aria-hidden>{card.attachmentCount}</span>
+                <span className="sr-only">
+                  {card.attachmentCount === 1
+                    ? "1 anexo"
+                    : `${card.attachmentCount} anexos`}
                 </span>
               </span>
             )}

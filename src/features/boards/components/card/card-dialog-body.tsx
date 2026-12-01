@@ -7,6 +7,7 @@ import { Button } from "@/components/ui/button";
 import { DialogClose, DialogDescription } from "@/components/ui/dialog";
 import { Separator } from "@/components/ui/separator";
 import { CardActivityTabs } from "@/features/boards/components/card/card-activity-tabs";
+import { CardAttachments } from "@/features/boards/components/card/card-attachments";
 import { CardChecklist } from "@/features/boards/components/card/card-checklist";
 import { CardComments } from "@/features/boards/components/card/card-comments";
 import {
@@ -21,6 +22,8 @@ import type {
   BoardColumn,
   CardUpdate,
 } from "@/features/boards/hooks/use-board-columns";
+import type { AttachmentUploadsState } from "@/features/boards/hooks/use-attachment-uploads";
+import type { CardAttachmentsState } from "@/features/boards/hooks/use-card-attachments";
 import type { CardChecklistState } from "@/features/boards/hooks/use-card-checklist";
 import type { CardCommentsState } from "@/features/boards/hooks/use-card-comments";
 import type { CardDescriptionState } from "@/features/boards/hooks/use-card-description";
@@ -41,6 +44,8 @@ type CardDialogBodyProps = {
   description: CardDescriptionState;
   checklist: CardChecklistState;
   checklistForms: ChecklistFormsState;
+  attachments: CardAttachmentsState;
+  uploads: AttachmentUploadsState;
   comments: CardCommentsState;
   commentForms: CommentFormsState;
   onCardGone: () => void;
@@ -61,6 +66,8 @@ export function CardDialogBody({
   description,
   checklist,
   checklistForms,
+  attachments,
+  uploads,
   comments,
   commentForms,
   onCardGone,
@@ -78,6 +85,7 @@ export function CardDialogBody({
     card.dueOn,
     card.completed,
     card.checklistDone,
+    card.attachmentCount,
     checklist.settledToggles,
     description.saves,
     labelDeletes,
@@ -163,6 +171,13 @@ export function CardDialogBody({
             knownDone={card.checklistDone}
             checklist={checklist}
             forms={checklistForms}
+          />
+
+          <CardAttachments
+            cardId={card.id}
+            knownCount={card.attachmentCount}
+            attachments={attachments}
+            uploads={uploads}
           />
 
           {footerOf("hidden lg:flex")}

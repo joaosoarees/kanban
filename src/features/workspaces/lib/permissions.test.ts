@@ -30,6 +30,12 @@ describe("can", () => {
     expect(can("MEMBER", "deleteAnyComment")).toBe(false);
   });
 
+  it("should let owners and admins delete attachments from others, but not members", () => {
+    expect(can("OWNER", "deleteAnyAttachment")).toBe(true);
+    expect(can("ADMIN", "deleteAnyAttachment")).toBe(true);
+    expect(can("MEMBER", "deleteAnyAttachment")).toBe(false);
+  });
+
   it("should let owners and admins invite members and rename, but not members", () => {
     expect(can("OWNER", "inviteMember")).toBe(true);
     expect(can("ADMIN", "inviteMember")).toBe(true);

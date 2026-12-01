@@ -40,6 +40,16 @@ export const cardActivitySchema = z.discriminatedUnion("type", [
     text: z.string(),
     completed: z.boolean(),
   }),
+  z.object({
+    type: z.literal("ATTACHMENT_ADDED"),
+    actorName,
+    name: z.string(),
+  }),
+  z.object({
+    type: z.literal("ATTACHMENT_REMOVED"),
+    actorName,
+    name: z.string(),
+  }),
 ]);
 
 export type CardActivityEntry = z.infer<typeof cardActivitySchema>;

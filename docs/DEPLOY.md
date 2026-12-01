@@ -46,15 +46,19 @@ Mudanças no `compose.prod.yaml` não entram pelo CI. Depois do merge, faça o r
 
 Na Application, todas só de runtime, para não virarem build args:
 
-| Variável                                     | Origem                                                                                                  |
-| -------------------------------------------- | ------------------------------------------------------------------------------------------------------- |
-| `DATABASE_URL`                               | `postgresql://kanban:<SERVICE_PASSWORD_POSTGRES>@kanban-postgres:5432/kanban?schema=public`             |
-| `SESSION_SECRET`                             | `openssl rand -base64 32`; trocar derruba todas as sessões                                              |
-| `EMAIL_CODE_SECRET`                          | `openssl rand -base64 32`; chave do HMAC dos códigos por e-mail; trocar invalida os códigos já enviados |
-| `APP_URL`                                    | o endereço público, usado nos links dos e-mails                                                         |
-| `MAIL_FROM`                                  | remetente dos e-mails do app, num endereço do domínio verificado no SES                                 |
-| `AWS_REGION`                                 | `sa-east-1`                                                                                             |
-| `AWS_ACCESS_KEY_ID`, `AWS_SECRET_ACCESS_KEY` | chave do usuário IAM `kanban-mailer`, só com `ses:SendRawEmail` na identidade do domínio em `sa-east-1` |
+| Variável                                                     | Origem                                                                                                  |
+| ------------------------------------------------------------ | ------------------------------------------------------------------------------------------------------- |
+| `DATABASE_URL`                                               | `postgresql://kanban:<SERVICE_PASSWORD_POSTGRES>@kanban-postgres:5432/kanban?schema=public`             |
+| `SESSION_SECRET`                                             | `openssl rand -base64 32`; trocar derruba todas as sessões                                              |
+| `EMAIL_CODE_SECRET`                                          | `openssl rand -base64 32`; chave do HMAC dos códigos por e-mail; trocar invalida os códigos já enviados |
+| `APP_URL`                                                    | o endereço público, usado nos links dos e-mails                                                         |
+| `MAIL_FROM`                                                  | remetente dos e-mails do app, num endereço do domínio verificado no SES                                 |
+| `AWS_REGION`                                                 | `sa-east-1`                                                                                             |
+| `AWS_ACCESS_KEY_ID`, `AWS_SECRET_ACCESS_KEY`                 | chave do usuário IAM `kanban-mailer`, só com `ses:SendRawEmail` na identidade do domínio em `sa-east-1` |
+| `ATTACHMENTS_BUCKET`                                         | o mesmo bucket do `BACKUP_S3_BUCKET` (ver [Bucket dos anexos](#bucket-dos-anexos))                      |
+| `ATTACHMENTS_REGION`                                         | região do bucket, `sa-east-1`                                                                           |
+| `ATTACHMENTS_ACCESS_KEY_ID`, `ATTACHMENTS_SECRET_ACCESS_KEY` | chave do usuário IAM só dos anexos, com a política de [Bucket dos anexos](#bucket-dos-anexos)           |
+| `ATTACHMENTS_ENDPOINT`, `ATTACHMENTS_PUBLIC_ENDPOINT`        | vazias no S3; só o desenvolvimento local aponta para o SeaweedFS                                        |
 
 No recurso `kanban`:
 
@@ -73,6 +77,92 @@ No GitHub, no environment `production`:
 | `COOLIFY_URL`      | variable                                              |
 | `COOLIFY_APP_UUID` | variable, o uuid da Application                       |
 | `APP_URL`          | variable                                              |
+
+## Bucket dos anexos
+
+Os anexos ficam na pasta `attachments/` do mesmo bucket dos backups (`BACKUP_S3_BUCKET`), com um usuário IAM só deles, `kanban-attachments`, separado da chave do backup: a chave dos anexos fica no app, que está na internet, e não pode ler nem apagar os dumps do banco.
+
+O bucket precisa continuar assim:
+
+- Block Public Access todo ligado e Object Ownership em BucketOwnerEnforced.
+- Criptografia padrão SSE-S3. Com SSE-KMS, o usuário dos anexos precisaria também de `kms:Decrypt` e `kms:GenerateDataKey` na chave.
+- Toda regra de ciclo de vida com o prefixo do backup (hoje `backups/` e `data/coolify/backups/`, que expiram em 30 dias). Uma regra sem prefixo, ou com um prefixo que cubra `attachments/`, apagaria ou arquivaria anexos que o banco ainda lista.
+- Sem versionamento e sem Object Lock. Com versionamento, excluir um anexo só deixaria um marcador, e o arquivo continuaria guardado e cobrado; seria preciso uma regra que expire as versões antigas de `attachments/`.
+- O `BACKUP_S3_PATH` nunca pode ficar dentro de `attachments/`: a limpeza do app apaga todo objeto de `attachments/` com mais de 1 hora que não tenha linha no banco, e os dumps seriam apagados como sobras. O backup, por sua vez, só apaga o que tem o prefixo `kanban-` dentro do `BACKUP_S3_PATH`, e nenhuma chave de anexo começa assim.
+
+O nome do bucket tem ponto. O SDK percebe e assina as URLs no endereço path-style (`https://s3.<região>.amazonaws.com/<bucket>/<chave>`), onde o certificado vale; o endereço `<bucket>.s3.<região>.amazonaws.com` falharia no TLS.
+
+### CORS
+
+Em Permissions > Cross-origin resource sharing (CORS), no formato do console:
+
+```json
+[
+  {
+    "ID": "browser-uploads",
+    "AllowedOrigins": ["<APP_URL>"],
+    "AllowedMethods": ["PUT"],
+    "AllowedHeaders": ["content-type", "if-none-match"],
+    "MaxAgeSeconds": 600
+  }
+]
+```
+
+- A origem é o `APP_URL` exato: esquema e host, sem barra no fim. Copiada da barra de endereço com a barra final, ela não casa com nenhuma página.
+- Os cabeçalhos são os que `uploadHeaders` (`src/server/storage.ts`) manda o navegador enviar, os mesmos de `docker/seaweedfs/cors.json`, e o `storage.test.ts` compara os dois. Quem assinar um cabeçalho a mais precisa mudar esta regra também: sem isso, todo envio pelo navegador falha com erro de CORS, enquanto o `curl` continua funcionando.
+- Sem `GET`: a miniatura é um `<img>` e o download segue o redirecionamento numa navegação, não num `fetch`.
+
+### Usuário IAM
+
+`kanban-attachments`, sem acesso ao console, com só esta política gerenciada, também chamada `kanban-attachments` (`<bucket>` trocado pelo nome):
+
+```json
+{
+  "Version": "2012-10-17",
+  "Statement": [
+    {
+      "Sid": "ListTheBucket",
+      "Effect": "Allow",
+      "Action": "s3:ListBucket",
+      "Resource": "arn:aws:s3:::<bucket>"
+    },
+    {
+      "Sid": "ReadWriteAttachments",
+      "Effect": "Allow",
+      "Action": ["s3:GetObject", "s3:PutObject", "s3:DeleteObject"],
+      "Resource": "arn:aws:s3:::<bucket>/attachments/*"
+    }
+  ]
+}
+```
+
+- `s3:ListBucket` fica sem condição de `s3:prefix`, mesmo com o bucket compartilhado: o usuário vê os nomes dos arquivos de backup, mas não os lê nem apaga. A limpeza lista `attachments/` e a exclusão de um card ou workspace lista o prefixo dele (`attachments/<workspaceId>/<cardId>/`); uma condição `StringEquals` em `attachments/` recusaria essas listagens e deixaria os objetos para trás.
+- O `s3:ListBucket` também decide a resposta do `HeadObject` a uma chave ausente: 404 para quem o tem, 403 para quem não tem. A confirmação de um envio trata o 404 como "o arquivo não chegou"; um 403 viraria um erro inesperado.
+- `HeadObject` usa `s3:GetObject`, e o `DeleteObjects` confere `s3:DeleteObject` chave por chave.
+
+### Conferir
+
+Com a chave do usuário dos anexos num perfil da AWS CLI:
+
+```sh
+aws s3api head-object --bucket <bucket> --key attachments/nao-existe.txt --profile <perfil>
+aws s3api list-objects-v2 --bucket <bucket> --prefix attachments/x/y/ --profile <perfil>
+```
+
+O primeiro tem que falhar com `(404) ... Not Found`; um `(403) ... Forbidden` quer dizer que falta o `s3:ListBucket`. O segundo tem que responder sem `AccessDenied`.
+
+O preflight do CORS não precisa de credencial:
+
+```sh
+curl -si -X OPTIONS "https://s3.<região>.amazonaws.com/<bucket>/attachments/x" \
+  -H 'Origin: <APP_URL>' \
+  -H 'Access-Control-Request-Method: PUT' \
+  -H 'Access-Control-Request-Headers: content-type,if-none-match'
+```
+
+Tem que responder 200 com `Access-Control-Allow-Origin: <APP_URL>`. Com outra origem, ou com um cabeçalho a mais, o S3 responde 403 sem nenhum `Access-Control-*`.
+
+Por fim, com a chave dos anexos, gravar, ler e apagar um arquivo em `attachments/` tem que funcionar, e em `backups/` ler tem que dar `(403) Forbidden` e gravar, `AccessDenied`. Tudo isso foi conferido em 01/12/2026, quando o usuário foi criado.
 
 ## Rate limit
 

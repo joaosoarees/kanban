@@ -6,6 +6,10 @@ import { boardNameSchema } from "@/features/boards/lib/board-schemas";
 import { initialPositions } from "@/features/boards/lib/position";
 import { BOARD_GONE } from "@/features/boards/server/access";
 import {
+  cardAttachmentPrefix,
+  purgeAttachmentsAfterResponse,
+} from "@/features/boards/server/attachments";
+import {
   loadActorAllowedTo,
   recheckActor,
   revalidateWorkspace,
@@ -111,20 +115,29 @@ export async function deleteBoardAction(
     return BOARD_GONE;
   }
 
-  const refused = await transact(async (tx) => {
+  const deleted = await transact(async (tx) => {
     const denied = await recheckActor(tx, actor, "manageBoards");
     if (denied) {
       return denied;
     }
+    const cards = await tx.card.findMany({
+      where: {
+        column: { boardId: id.data, board: { workspaceId: actor.workspaceId } },
+      },
+      select: { id: true },
+    });
     await tx.board.deleteMany({
       where: { id: id.data, workspaceId: actor.workspaceId },
     });
-    return null;
+    return cards.map((card) => card.id);
   });
-  if (refused) {
-    return refused;
+  if (!Array.isArray(deleted)) {
+    return deleted;
   }
 
+  purgeAttachmentsAfterResponse(
+    deleted.map((cardId) => cardAttachmentPrefix(actor.workspaceId, cardId)),
+  );
   revalidateWorkspace(actor.slug);
   return redirect(`/w/${actor.slug}`);
 }

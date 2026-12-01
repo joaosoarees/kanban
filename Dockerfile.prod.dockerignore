@@ -10,6 +10,7 @@
 !public
 !src
 src/generated
+src/**/*.test.ts*
 !docker/start.mts
 !docker/migrator/package.json
 !docker/migrator/bun.lock

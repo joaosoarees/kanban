@@ -20,6 +20,7 @@ export type BoardCard = {
   commentCount: number;
   checklistTotal: number;
   checklistDone: number;
+  attachmentCount: number;
 };
 
 export type BoardColumn = {
