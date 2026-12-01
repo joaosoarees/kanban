@@ -88,7 +88,7 @@ O bucket precisa continuar assim:
 - Criptografia padrão SSE-S3. Com SSE-KMS, o usuário dos anexos precisaria também de `kms:Decrypt` e `kms:GenerateDataKey` na chave.
 - Toda regra de ciclo de vida com o prefixo do backup (hoje `backups/` e `data/coolify/backups/`, que expiram em 30 dias). Uma regra sem prefixo, ou com um prefixo que cubra `attachments/`, apagaria ou arquivaria anexos que o banco ainda lista.
 - Sem versionamento e sem Object Lock. Com versionamento, excluir um anexo só deixaria um marcador, e o arquivo continuaria guardado e cobrado; seria preciso uma regra que expire as versões antigas de `attachments/`.
-- O backup só apaga o que tem o prefixo `kanban-` dentro do `BACKUP_S3_PATH`, e a limpeza do app só lista `attachments/`: um não toca no que é do outro, desde que o `BACKUP_S3_PATH` nunca seja `attachments`.
+- O `BACKUP_S3_PATH` nunca pode ficar dentro de `attachments/`: a limpeza do app apaga todo objeto de `attachments/` com mais de 1 hora que não tenha linha no banco, e os dumps seriam apagados como sobras. O backup, por sua vez, só apaga o que tem o prefixo `kanban-` dentro do `BACKUP_S3_PATH`, e nenhuma chave de anexo começa assim.
 
 O nome do bucket tem ponto. O SDK percebe e assina as URLs no endereço path-style (`https://s3.<região>.amazonaws.com/<bucket>/<chave>`), onde o certificado vale; o endereço `<bucket>.s3.<região>.amazonaws.com` falharia no TLS.
 
@@ -162,7 +162,7 @@ curl -si -X OPTIONS "https://s3.<região>.amazonaws.com/<bucket>/attachments/x" 
 
 Tem que responder 200 com `Access-Control-Allow-Origin: <APP_URL>`. Com outra origem, ou com um cabeçalho a mais, o S3 responde 403 sem nenhum `Access-Control-*`.
 
-Por fim, com a chave dos anexos, gravar, ler e apagar um arquivo em `attachments/` tem que funcionar, e ler ou gravar em `backups/` tem que dar `AccessDenied`. Tudo isso foi conferido em 01/12/2026, quando o usuário foi criado.
+Por fim, com a chave dos anexos, gravar, ler e apagar um arquivo em `attachments/` tem que funcionar, e em `backups/` ler tem que dar `(403) Forbidden` e gravar, `AccessDenied`. Tudo isso foi conferido em 01/12/2026, quando o usuário foi criado.
 
 ## Rate limit
 
