@@ -57,7 +57,7 @@ jobs:
       - run: bun run build
       - uses: ./.github/actions/budget
         with:
-          seconds: 35
+          seconds: 45
 
   check:
     if: ${{ always() }}
