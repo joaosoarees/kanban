@@ -77,7 +77,7 @@ jobs:
           target: runner
       - uses: ./.github/actions/budget
         with:
-          seconds: 300
+          seconds: 80
 
   check:
     if: ${{ always() }}
