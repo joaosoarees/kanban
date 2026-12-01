@@ -20,14 +20,14 @@ WORKDIR /app
 FROM base AS deps
 
 COPY package.json bun.lock bunfig.toml ./
-RUN --mount=type=cache,target=/root/.bun/install/cache,sharing=locked \
+RUN --mount=type=cache,id=kanban-bun-cache,target=/root/.bun/install/cache,sharing=locked \
   bun install --frozen-lockfile --ignore-scripts
 
 FROM base AS migrator
 
 WORKDIR /migrator
 COPY docker/migrator/package.json docker/migrator/bun.lock ./
-RUN --mount=type=cache,target=/root/.bun/install/cache,sharing=locked \
+RUN --mount=type=cache,id=kanban-bun-cache,target=/root/.bun/install/cache,sharing=locked \
   bun install --frozen-lockfile --production
 COPY --from=deps /app/node_modules/prisma/package.json /tmp/app-prisma.json
 RUN node -e ' \
@@ -49,7 +49,7 @@ COPY prisma/schema.prisma ./prisma/
 RUN bunx prisma generate
 COPY --exclude=prisma/migrations --exclude=docker . .
 ENV NEXT_TELEMETRY_DISABLED=1
-RUN --mount=type=cache,target=/app/.next/cache \
+RUN --mount=type=cache,id=kanban-next-cache,target=/app/.next/cache \
   mkdir -p public && bun run build
 
 FROM gcr.io/distroless/nodejs24-debian13:nonroot AS runner
