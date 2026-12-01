@@ -385,4 +385,4 @@ Attachment (id, cardId, uploaderId?, key, originalName, contentType, size, statu
 19. [x] Deploy sem queda
 20. [x] Checklist no card
 21. [x] Histórico do card
-22. [ ] Anexos no card
+22. [x] Anexos no card
