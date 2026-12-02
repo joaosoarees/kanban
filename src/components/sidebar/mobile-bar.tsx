@@ -3,12 +3,10 @@
 import { Dialog as DialogPrimitive } from "@base-ui/react/dialog";
 import { Menu as MenuIcon, X } from "lucide-react";
 import Link from "next/link";
-import { useEffect, useState, type ReactNode } from "react";
+import { useEffect, type ReactNode } from "react";
 import { DESKTOP_QUERY, ICON_BUTTON } from "@/components/sidebar/sidebar-links";
-import {
-  sidebarPaths,
-  type SidebarData,
-} from "@/components/sidebar/sidebar-panel";
+import type { SidebarData } from "@/components/sidebar/sidebar-panel";
+import { sidebarPaths } from "@/components/sidebar/sidebar-paths";
 import { Skeleton } from "@/components/ui/skeleton";
 import { WorkspaceTile } from "@/features/workspaces/components/workspace-tile";
 import { cn } from "@/lib/utils";
@@ -16,32 +14,40 @@ import { cn } from "@/lib/utils";
 export function MobileBar({
   workspace,
   drawer,
+  open,
+  onOpenChange,
+  onOpenChangeComplete,
 }: {
   workspace: SidebarData["workspace"] | null;
   drawer: ReactNode;
+  open: boolean;
+  onOpenChange: (open: boolean) => void;
+  onOpenChangeComplete?: (open: boolean) => void;
 }) {
-  const [open, setOpen] = useState(false);
-
   useEffect(() => {
     const desktop = window.matchMedia(DESKTOP_QUERY);
     const closeOnDesktop = () => {
       if (desktop.matches) {
-        setOpen(false);
+        onOpenChange(false);
       }
     };
     desktop.addEventListener("change", closeOnDesktop);
     return () => {
       desktop.removeEventListener("change", closeOnDesktop);
     };
-  }, []);
+  }, [onOpenChange]);
 
   const close = () => {
-    setOpen(false);
+    onOpenChange(false);
   };
 
   return (
     <div className="flex h-14 shrink-0 items-center gap-1.5 border-b bg-card pr-3 pl-1 lg:hidden">
-      <DialogPrimitive.Root open={open} onOpenChange={setOpen}>
+      <DialogPrimitive.Root
+        open={open}
+        onOpenChange={onOpenChange}
+        onOpenChangeComplete={onOpenChangeComplete}
+      >
         <DialogPrimitive.Trigger
           aria-label="Abrir navegação"
           disabled={drawer === null}

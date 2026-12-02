@@ -1,48 +1,32 @@
 "use client";
 
-import { LayoutGrid, Settings, SquareKanban, Users } from "lucide-react";
+import { LayoutGrid, Settings, Users } from "lucide-react";
 import Link from "next/link";
-import { usePathname } from "next/navigation";
 import type { ReactNode } from "react";
 import { LogoMark } from "@/components/logo";
+import { BoardsPlacement } from "@/components/sidebar/sidebar-boards";
 import { SidebarLink } from "@/components/sidebar/sidebar-links";
+import {
+  sidebarPaths,
+  useIsCurrentPath,
+} from "@/components/sidebar/sidebar-paths";
 import { UserMenu } from "@/components/user-menu";
 import { NewBoardButton } from "@/features/boards/components/board/new-board-button";
-import { RetryButton } from "@/features/boards/components/board/retry-button";
 import {
   WorkspaceSwitcher,
   type SwitcherWorkspace,
 } from "@/features/workspaces/components/workspace-switcher";
 
-export type SidebarBoard = { id: string; name: string };
+export type SidebarWorkspace = SwitcherWorkspace & {
+  canManageBoards: boolean;
+  canConfigure: boolean;
+};
 
 export type SidebarData = {
   user: { name: string; email: string };
-  workspace: SwitcherWorkspace & {
-    canManageBoards: boolean;
-    canConfigure: boolean;
-  };
-  workspaces: SwitcherWorkspace[];
-  boards: SidebarBoard[] | null;
+  workspace: SidebarWorkspace;
+  workspaces: SidebarWorkspace[];
 };
-
-export function sidebarPaths(slug: string) {
-  const root = `/w/${slug}`;
-  return {
-    root,
-    board: (boardId: string) => `${root}/b/${boardId}`,
-    settings: `${root}/settings`,
-    members: `${root}/settings/members`,
-  };
-}
-
-export function useIsCurrentPath() {
-  const pathname = usePathname().toLowerCase();
-  return (href: string, { nested = false } = {}) => {
-    const target = href.toLowerCase();
-    return pathname === target || (nested && pathname.startsWith(`${target}/`));
-  };
-}
 
 export function SidebarHome() {
   return (
@@ -57,88 +41,18 @@ export function SidebarHome() {
   );
 }
 
-function BoardLinks({
-  slug,
-  boards,
-}: {
-  slug: string;
-  boards: SidebarBoard[];
-}) {
-  const isCurrent = useIsCurrentPath();
-  const paths = sidebarPaths(slug);
-
-  return (
-    <ul className="flex flex-col gap-0.5">
-      {boards.map((board) => (
-        <li key={board.id}>
-          <SidebarLink
-            href={paths.board(board.id)}
-            icon={SquareKanban}
-            label={board.name}
-            current={isCurrent(paths.board(board.id), { nested: true })}
-          />
-        </li>
-      ))}
-    </ul>
-  );
-}
-
-export function BoardsBody({
-  data,
-  allowCreate,
-}: {
-  data: SidebarData;
-  allowCreate: boolean;
-}) {
-  const { workspace, boards } = data;
-
-  if (boards === null) {
-    return (
-      <div className="flex flex-col items-start gap-2.5 px-2.5 py-2">
-        <p className="text-[13px] text-fg-secondary">
-          Não foi possível carregar os quadros.
-        </p>
-        <RetryButton />
-      </div>
-    );
-  }
-
-  if (boards.length === 0) {
-    if (workspace.canManageBoards && !allowCreate) {
-      return (
-        <p className="px-2.5 py-2 text-[13px] text-fg-muted">
-          Nenhum quadro ainda.
-        </p>
-      );
-    }
-    return workspace.canManageBoards ? (
-      <div className="flex flex-col items-start gap-2.5 px-2.5 py-2">
-        <p className="text-[13px] text-fg-muted">Nenhum quadro ainda.</p>
-        <NewBoardButton
-          workspaceId={workspace.id}
-          boardsHref={sidebarPaths(workspace.slug).root}
-          label="Novo quadro"
-          appearance="outline"
-          className="h-9"
-        />
-      </div>
-    ) : (
-      <p className="px-2.5 py-2 text-[13px] text-fg-muted">
-        Nenhum quadro ainda. Peça a um admin para criar o primeiro.
-      </p>
-    );
-  }
-
-  return <BoardLinks slug={workspace.slug} boards={boards} />;
-}
-
 type SidebarPanelProps = {
   data: SidebarData;
+  boards: ReactNode;
   headerAction: ReactNode;
 };
 
-export function SidebarPanel({ data, headerAction }: SidebarPanelProps) {
-  const { user, workspace, workspaces, boards } = data;
+export function SidebarPanel({
+  data,
+  boards,
+  headerAction,
+}: SidebarPanelProps) {
+  const { user, workspace, workspaces } = data;
   const isCurrent = useIsCurrentPath();
   const paths = sidebarPaths(workspace.slug);
 
@@ -161,7 +75,7 @@ export function SidebarPanel({ data, headerAction }: SidebarPanelProps) {
       >
         <div className="flex h-8 shrink-0 items-center justify-between pr-3 pl-4.5">
           <h2 className="text-[13px]/5 font-semibold text-fg-muted">Quadros</h2>
-          {workspace.canManageBoards && boards !== null && (
+          {workspace.canManageBoards && (
             <NewBoardButton
               workspaceId={workspace.id}
               boardsHref={paths.root}
@@ -183,7 +97,7 @@ export function SidebarPanel({ data, headerAction }: SidebarPanelProps) {
           data-sidebar-scroll=""
           className="relative min-h-0 flex-1 overflow-y-auto px-2 pb-2"
         >
-          <BoardsBody data={data} allowCreate />
+          <BoardsPlacement allowCreate>{boards}</BoardsPlacement>
         </div>
       </nav>
       <nav
