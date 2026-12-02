@@ -4,17 +4,17 @@ import { LayoutGrid, Settings, Users } from "lucide-react";
 import Link from "next/link";
 import { useRef, useState, type ReactNode } from "react";
 import { LogoMark } from "@/components/logo";
+import { BoardsPlacement } from "@/components/sidebar/sidebar-boards";
 import {
   ICON_BUTTON,
   ICON_BUTTON_CURRENT,
   revealCurrentLink,
 } from "@/components/sidebar/sidebar-links";
+import type { SidebarData } from "@/components/sidebar/sidebar-panel";
 import {
-  BoardsBody,
   sidebarPaths,
   useIsCurrentPath,
-  type SidebarData,
-} from "@/components/sidebar/sidebar-panel";
+} from "@/components/sidebar/sidebar-paths";
 import { ToggleButton } from "@/components/sidebar/sidebar-toggle";
 import {
   Popover,
@@ -62,17 +62,13 @@ function RailLink({
   );
 }
 
-function RailBoards({ data }: { data: SidebarData }) {
-  const { workspace, boards } = data;
-  const paths = sidebarPaths(workspace.slug);
+function RailBoards({ slug, boards }: { slug: string; boards: ReactNode }) {
+  const paths = sidebarPaths(slug);
   const isCurrent = useIsCurrentPath();
   const [open, setOpen] = useState(false);
   const scrollRef = useRef<HTMLDivElement>(null);
   const inBoards =
-    isCurrent(paths.root) ||
-    (boards ?? []).some((board) =>
-      isCurrent(paths.board(board.id), { nested: true }),
-    );
+    isCurrent(paths.root) || isCurrent(paths.boards, { nested: true });
 
   return (
     <Popover
@@ -112,16 +108,15 @@ function RailBoards({ data }: { data: SidebarData }) {
           }
         }}
       >
-        <RailBoardsBody data={data} />
+        <RailBoardsBody slug={slug} boards={boards} />
       </PopoverContent>
     </Popover>
   );
 }
 
-function RailBoardsBody({ data }: { data: SidebarData }) {
-  const { workspace } = data;
+function RailBoardsBody({ slug, boards }: { slug: string; boards: ReactNode }) {
   const isCurrent = useIsCurrentPath();
-  const paths = sidebarPaths(workspace.slug);
+  const paths = sidebarPaths(slug);
 
   return (
     <>
@@ -141,17 +136,19 @@ function RailBoardsBody({ data }: { data: SidebarData }) {
         Todos os quadros
       </Link>
       <div aria-hidden className="mx-2 my-1 h-px bg-border" />
-      <BoardsBody data={data} allowCreate={false} />
+      <BoardsPlacement allowCreate={false}>{boards}</BoardsPlacement>
     </>
   );
 }
 
 export function SidebarRail({
   data,
+  boards,
   onToggle,
   focusToggle,
 }: {
   data: SidebarData;
+  boards: ReactNode;
   onToggle: () => void;
   focusToggle: boolean;
 }) {
@@ -178,7 +175,7 @@ export function SidebarRail({
           trigger="tile"
         />
       </div>
-      <RailBoards data={data} />
+      <RailBoards slug={workspace.slug} boards={boards} />
       <RailLink
         href={paths.members}
         label="Membros"
