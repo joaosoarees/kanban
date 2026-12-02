@@ -356,6 +356,17 @@ Attachment (id, cardId, uploaderId?, key, originalName, contentType, size, statu
   CHECK (size BETWEEN 1 AND 10485760), CHECK do nome: sem barra nem caractere de controle, até 200 caracteres
 ```
 
+## Sidebar acima do workspace (fatia 23)
+
+- Problema medido em 02/12: trocar de workspace desmontava a sidebar inteira, porque ela vivia em `w/[slug]/layout.tsx` e o Next cria uma instância nova desse layout quando o `[slug]` muda. Na primeira visita a um workspace, a sidebar toda virava skeleton por cerca de 0,6 s. Trocar de board não desmonta nada: em produção, a resposta da navegação traz só a página; em `next dev`, o layout é renderizado de novo a cada navegação, mas o navegador reaproveita a sidebar.
+- A moldura da sidebar vai para `src/app/(app)/w/layout.tsx`: o painel, a barra recolhida, a barra do mobile, o logo, o botão de recolher, o seletor de workspaces, os links de Membros e Configurações e o menu da conta. Ela busca o usuário e o `getMyWorkspaces`, que já traz o papel em cada workspace.
+- O workspace atual vem da URL (`useParams`), não de um store. As permissões (`canManageBoards`, `canConfigure`) saem do papel que veio na lista.
+- Só a lista de boards é por workspace, na rota paralela `@boards/[slug]`: um layout que busca os boards, com o skeleton só das linhas da lista, e um `[[...rest]]/page.tsx` que devolve `null`, para o layout do slot continuar o mesmo entre as páginas do workspace. A lista é renderizada uma vez e mostrada no lugar da vez: no painel, no popover da barra recolhida ou no drawer do mobile.
+- A lista de boards não chama `notFound()`: quem não é membro não vê lista, e a página dá o 404, como hoje.
+- A lista de workspaces do seletor só é buscada de novo ao carregar a página ou depois das actions que já fazem `revalidatePath("/", "layout")` (criar, renomear, sair, excluir, aceitar convite). Se outra pessoa adicionar você a um workspace, ele aparece no seletor quando a página recarregar (decisão de 02/12).
+- Sem passar pelo `craft`: o visual não muda, só o que pisca na primeira visita a um workspace.
+- Skills: `nextjs-layouts-and-templates`, `nextjs-rendering-model`, `react-state-tools`.
+
 ## Processo
 
 - Commits pequenos, um assunto por commit.
@@ -386,3 +397,4 @@ Attachment (id, cardId, uploaderId?, key, originalName, contentType, size, statu
 20. [x] Checklist no card
 21. [x] Histórico do card
 22. [x] Anexos no card
+23. [ ] Sidebar acima do workspace
