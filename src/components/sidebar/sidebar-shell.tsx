@@ -1,5 +1,6 @@
 "use client";
 
+import { useParams } from "next/navigation";
 import {
   useCallback,
   useEffect,
@@ -15,6 +16,7 @@ import { DESKTOP_QUERY } from "@/components/sidebar/sidebar-links";
 import {
   SidebarPanel,
   type SidebarData,
+  type SidebarWorkspace,
 } from "@/components/sidebar/sidebar-panel";
 import { SidebarRail } from "@/components/sidebar/sidebar-rail";
 import { ToggleButton } from "@/components/sidebar/sidebar-toggle";
@@ -124,7 +126,32 @@ function DesktopFrame({
   );
 }
 
-export function SidebarShell({ data }: { data: SidebarData }) {
+function useDrawer() {
+  const [open, setOpen] = useState(false);
+  const [mounted, setMounted] = useState(false);
+
+  const onOpenChange = useCallback((next: boolean) => {
+    setOpen(next);
+    if (next) {
+      setMounted(true);
+    }
+  }, []);
+
+  const onOpenChangeComplete = useCallback((next: boolean) => {
+    setMounted(next);
+  }, []);
+
+  return { open, mounted, onOpenChange, onOpenChangeComplete };
+}
+
+type SidebarShellProps = {
+  user: SidebarData["user"];
+  workspaces: SidebarWorkspace[];
+  boards: ReactNode;
+};
+
+export function SidebarShell({ user, workspaces, boards }: SidebarShellProps) {
+  const { slug } = useParams<{ slug?: string }>();
   const { collapsed, hasToggled, toggle } = useSidebarPreference();
   const frameRef = useRef<HTMLElement>(null);
   const { focusToggle, toggleKeepingFocus } = useToggleKeepingFocus(
@@ -132,13 +159,29 @@ export function SidebarShell({ data }: { data: SidebarData }) {
     frameRef,
   );
   useToggleShortcut(toggleKeepingFocus);
+  const drawer = useDrawer();
+
+  const workspace = workspaces.find((item) => item.slug === slug);
+  if (!workspace) {
+    return null;
+  }
+
+  const data: SidebarData = { user, workspace, workspaces };
+  const frameBoards = drawer.mounted ? null : boards;
 
   return (
     <TooltipProvider delay={300}>
       <MobileBar
-        workspace={data.workspace}
+        workspace={workspace}
+        open={drawer.open}
+        onOpenChange={drawer.onOpenChange}
+        onOpenChangeComplete={drawer.onOpenChangeComplete}
         drawer={
-          <SidebarPanel data={data} headerAction={<CloseDrawerButton />} />
+          <SidebarPanel
+            data={data}
+            boards={boards}
+            headerAction={<CloseDrawerButton />}
+          />
         }
       />
       <DesktopFrame
@@ -149,12 +192,14 @@ export function SidebarShell({ data }: { data: SidebarData }) {
         {collapsed ? (
           <SidebarRail
             data={data}
+            boards={frameBoards}
             onToggle={toggleKeepingFocus}
             focusToggle={focusToggle}
           />
         ) : (
           <SidebarPanel
             data={data}
+            boards={frameBoards}
             headerAction={
               <ToggleButton
                 collapsed={false}
@@ -179,12 +224,19 @@ const SKELETON_WIDTHS = [
   "w-24",
 ];
 
+function ignoreOpenChange() {}
+
 export function SidebarSkeleton() {
   const { collapsed } = useSidebarPreference();
 
   return (
     <>
-      <MobileBar workspace={null} drawer={null} />
+      <MobileBar
+        workspace={null}
+        drawer={null}
+        open={false}
+        onOpenChange={ignoreOpenChange}
+      />
       <DesktopFrame collapsed={collapsed} animate={false}>
         <output className="flex h-full flex-col">
           <span className="sr-only">Carregando a navegação…</span>
