@@ -366,6 +366,11 @@ Attachment (id, cardId, uploaderId?, key, originalName, contentType, size, statu
 - A lista de boards não chama `notFound()`: quem não é membro não vê lista, e a página dá o 404, como hoje.
 - A checagem de membership "no layout" passa a ser o filtro pelos workspaces do próprio usuário: o layout de `/w` e o do slot só leem o `getMyWorkspaces`, então não mostram nada de um workspace de que a pessoa não é membro. O layout de `/w` não é renderizado de novo quando o `[slug]` muda, então não chama `requireMembership`; cada página e cada Server Action continuam chamando (decisão de 02/12, achado S23-4).
 - A lista de workspaces do seletor só é buscada de novo ao carregar a página ou depois das actions que já fazem `revalidatePath("/", "layout")` (criar, renomear, sair, excluir, aceitar convite). Se outra pessoa adicionar você a um workspace, ele aparece no seletor quando a página recarregar (decisão de 02/12).
+- Efeitos aceitos na revisão de 02/12:
+  - Com a lista de workspaces velha (entrou num workspace em outra aba), a sidebar não aparece nesse workspace até a página recarregar, consequência da decisão acima (achado S23-1).
+  - O ícone de novo quadro aparece mesmo quando a lista de boards falhou ao carregar; a action reconfere tudo (S23-2).
+  - Uma falha ao carregar a moldura da sidebar cai no `src/app/error.tsx`, porque o `w/error.tsx` fica dentro do layout de `/w`, como manda a regra de erros do CLAUDE.md (S23-3).
+  - Na barra recolhida, o botão Quadros fica marcado em qualquer `/b/...`, inclusive num quadro que não existe (S23-5).
 - Sem passar pelo `craft`: o visual não muda, só o que pisca na primeira visita a um workspace.
 - Skills: `nextjs-layouts-and-templates`, `nextjs-rendering-model`, `react-state-tools`, `nextjs-app-router-routing`, `nextjs-component-composition`, `nextjs-loading-and-streaming`, `react-context`.
 
