@@ -13,7 +13,7 @@ import {
 } from "@/features/boards/server/attachments";
 import { invalidFields, type ActionResult } from "@/lib/action-result";
 import { sendMail } from "@/server/mail/send";
-import { endSession, requireUser } from "@/server/session";
+import { endSession, forgetInvite, requireUser } from "@/server/session";
 
 function sendDeletedMailAfterResponse(
   mail: Parameters<typeof accountDeletedMail>[0],
@@ -75,5 +75,6 @@ export async function deleteAccountAction(
     });
   }
   await endSession();
+  await forgetInvite();
   return { status: "success", data: undefined };
 }
