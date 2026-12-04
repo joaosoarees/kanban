@@ -1,5 +1,6 @@
 import Link from "next/link";
 import { textLink } from "@/components/button-styles";
+import { ScrollRegion } from "@/features/account/components/scroll-region";
 import type {
   DeletionPlan,
   WorkspaceRef,
@@ -109,12 +110,7 @@ export function DeletionGroups({ plan }: { plan: DeletionPlan }) {
   }
 
   return (
-    <div
-      role="region"
-      aria-label="Workspaces afetados"
-      tabIndex={0}
-      className="mt-4 -mr-2 flex max-h-[min(404px,45svh)] flex-col gap-4 overflow-y-auto rounded-md pr-2 outline-hidden focus-visible:ring-3 focus-visible:ring-ring/50"
-    >
+    <ScrollRegion label="Workspaces afetados">
       <DeletionGroup
         kind="blocking"
         title="Você é o único dono"
@@ -133,6 +129,6 @@ export function DeletionGroups({ plan }: { plan: DeletionPlan }) {
         description="O que você escreveu neles continua lá."
         workspaces={plan.leaving}
       />
-    </div>
+    </ScrollRegion>
   );
 }
