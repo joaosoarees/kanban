@@ -217,7 +217,7 @@ Os três PRs entraram na `release/slices-15-18` (#61, #62 e o de proteção). A 
 
 ### Perfil da conta (fatia 16)
 
-- Página `/account`, fora de qualquer workspace, aberta pelo item "Conta" do menu do usuário, com três blocos: nome, senha e e-mail. Excluir a conta fica de fora: esbarra em ser o único OWNER e pede uma fatia própria.
+- Página `/account`, fora de qualquer workspace, aberta pelo item "Conta" do menu do usuário, com três blocos: nome, senha e e-mail. Excluir a conta fica de fora: esbarra em ser o único OWNER e pede uma fatia própria (fatia 24).
 - Nome: troca simples.
 - Senha: pede a atual. A troca atualiza `password_changed_at`, o que derruba as outras sessões; a sessão atual recebe um token novo.
 - E-mail: começar a troca pede a senha atual. Um código `CHANGE_EMAIL` vai para o endereço novo, com as regras dos outros códigos (8 dígitos, 15 minutos, 5 tentativas, 60 s entre envios), e o e-mail só muda depois do código certo. O endereço antigo recebe um aviso. As sessões continuam.
@@ -374,6 +374,59 @@ Attachment (id, cardId, uploaderId?, key, originalName, contentType, size, statu
 - Sem passar pelo `craft`: o visual não muda, só o que pisca na primeira visita a um workspace.
 - Skills: `nextjs-layouts-and-templates`, `nextjs-rendering-model`, `react-state-tools`, `nextjs-app-router-routing`, `nextjs-component-composition`, `nextjs-loading-and-streaming`, `react-context`.
 
+## Excluir a conta e transferir posse (fatia 24)
+
+Decisões de 04/12. A exclusão da conta esbarrava em ser o único OWNER (fatia 16), então a fatia traz junto a transferência de posse, que ainda não existe.
+
+### Transferir posse
+
+- O OWNER passa a posse para qualquer membro atual, de qualquer papel. Numa transação só, sob a trava do workspace, o OWNER vira ADMIN e o outro vira OWNER, nessa ordem: o índice parcial `memberships_single_owner_key` não aceita dois OWNER nem por um instante.
+- Regra nova `transferOwnership` em `permissions.ts`: só o OWNER, e nunca para si mesmo. A action relê o papel de quem transfere com `recheckActor` e relê o alvo dentro da transação. Se o alvo saiu no meio do caminho, nada muda e a action devolve o `MEMBER_CHANGED`, como o `removeMembership`.
+- Entrada: "Transferir posse" no menu da linha do membro, visível só para o OWNER, com o nome do workspace digitado para confirmar, como em excluir o workspace.
+- Os convites que o antigo OWNER mandou continuam valendo, porque convite só leva ADMIN ou MEMBER, e um ADMIN pode mandar esses dois.
+- Sem e-mail para o novo dono nesta fatia: ele vê o papel novo na página de membros.
+
+### Excluir a conta
+
+- A exclusão é imediata e definitiva. Fica num quarto bloco da página `/account` e abre um diálogo que lista o que vai acontecer em cada workspace e pede a senha atual. A senha passa pelo `checkAccountPassword`, com a trava que já existe: 5 erros seguidos travam por 15 minutos.
+- O que acontece com cada workspace da pessoa:
+  - **Único OWNER de um workspace com outros membros:** bloqueia a exclusão. O diálogo lista esses workspaces com o link de cada um, e a pessoa transfere a posse ou exclui o workspace antes.
+  - **Único membro:** o workspace é excluído junto com a conta e aparece listado no diálogo. Os anexos saem do bucket depois do commit, pelo prefixo do workspace, como em excluir o workspace.
+  - **Workspace de outra pessoa:** a pessoa sai pelo `removeMembership`. Os cards ficam sem responsável, com o evento no histórico, e os convites que ela mandou são apagados.
+- O que a pessoa escreveu fica no workspace: comentários, anexos e eventos do histórico. As chaves para `users` já são `SET NULL` nesses casos. O autor de comentário sem conta passa de "Ex-membro" para "Conta removida", o mesmo texto dos anexos; o nome gravado no histórico (`actorName`) continua.
+- As linhas que só existem para a conta saem em cascata com `users`: `EmailCode`, as memberships e os convites.
+- **Transação**, em uma só, com as travas nesta ordem:
+  1. Lê as memberships da pessoa, sem trava.
+  2. Trava as linhas desses workspaces num único `SELECT ... ORDER BY id FOR NO KEY UPDATE`, a mesma trava do `recheckActor`, em ordem de id para duas transações nunca se cruzarem.
+  3. Trava a linha da pessoa em `users` com `FOR UPDATE`. A partir daí, nenhuma membership nova e nenhuma atribuição de card consegue apontar para ela: a chave estrangeira espera essa trava.
+  4. Relê as memberships com o papel e o número de membros de cada workspace e refaz a conta. O formulário manda, junto com a senha, os ids dos workspaces a excluir que o diálogo mostrou. Algo mudou se:
+     - aparece uma membership fora dos workspaces travados no passo 2;
+     - algum workspace bloqueia;
+     - os workspaces a excluir não são os que vieram no formulário.
+
+     Nesses casos a action não exclui nada e devolve "Algo mudou nos seus workspaces. Revise a lista e confirme de novo." com a lista nova.
+
+  5. Chama `removeMembership` em cada workspace de outra pessoa, exclui os workspaces em que ela é o único membro e, por último, a linha em `users`.
+- Os workspaces vêm antes da linha da pessoa porque as outras actions também travam primeiro o workspace e só tocam a pessoa pela chave estrangeira.
+- Mesmo assim, uma atribuição concorrente fecha um ciclo:
+  - o `setCardAssigneeAction` trava a membership do responsável com `FOR KEY SHARE` e, ao gravar o card, a chave estrangeira espera o `FOR UPDATE` da linha em `users`;
+  - o `removeMembership` espera aquela membership para apagá-la.
+- O PR da exclusão reproduz esse ciclo com duas sessões. A transação roda pelo `transact` (`src/server/transaction.ts`), que já refaz tudo em caso de deadlock (`40P01`) ou conflito (`P2034`), no máximo 3 vezes.
+- **Depois do commit:**
+  - Os anexos dos workspaces excluídos saem do bucket com `after`.
+  - Um e-mail de confirmação vai para o endereço que a conta tinha, também com `after`.
+  - O cookie da sessão é apagado, e o cliente sai com `window.location.replace` para `/sign-in?conta=excluida`, e a página lê o parâmetro e mostra o aviso "Sua conta foi excluída.", como no sign-out, para não deixar na aba nada renderizado para a conta.
+  - As outras sessões caem no próximo pedido, porque o `getCurrentUser` não acha mais a linha.
+  - O e-mail fica livre na hora para um cadastro novo.
+- **Ordem dos PRs na `release/slice-24`:**
+  1. Este plano.
+  2. Transferir posse: regra e action.
+  3. Excluir a conta: consulta do que vai acontecer, action e transação, e e-mail.
+  4. As telas, depois do `craft` e da aprovação do João.
+  5. A auditoria da release contra as skills.
+  6. A release vai para a `main`.
+- Skills: `tenant-role-authorization` (nunca deixar o workspace sem OWNER, reler o papel sob a trava), `postgres-locking-and-isolation` (ordem das travas, deadlock e nova tentativa), `prisma-transactions` (tudo pelo `tx`, bucket e e-mail depois do commit), `postgres-constraints-and-keys` (as ações `on delete` das chaves para `users`), `nextjs-auth-cookies` (apagar o cookie e sair com um documento novo), `mattpocock-skills:grilling`, `craft`.
+
 ## Processo
 
 - Commits pequenos, um assunto por commit.
@@ -405,3 +458,4 @@ Attachment (id, cardId, uploaderId?, key, originalName, contentType, size, statu
 21. [x] Histórico do card
 22. [x] Anexos no card
 23. [x] Sidebar acima do workspace
+24. [ ] Excluir a conta e transferir posse
