@@ -80,7 +80,10 @@ export async function deleteAccountAction(
     sendDeletedMailAfterResponse({
       to: outcome.email,
       name: outcome.name,
-      deletedWorkspaces: outcome.deletedWorkspaceIds.length,
+      workspaces: {
+        deleted: outcome.deletedWorkspaceIds.length,
+        left: outcome.leftWorkspaces,
+      },
     });
   }
   return leaveDeletedAccount();

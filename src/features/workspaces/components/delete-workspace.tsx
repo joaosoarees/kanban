@@ -3,26 +3,17 @@
 import { Trash2 } from "lucide-react";
 import { useState } from "react";
 import { useWatch } from "react-hook-form";
-import * as z from "zod";
 import { dangerOutlineButton } from "@/components/button-styles";
 import { ConfirmDialog } from "@/components/confirm-dialog";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
-import { WORKSPACE_NAME_MISMATCH } from "@/features/workspaces/lib/schemas";
+import { workspaceNameConfirmationSchema } from "@/features/workspaces/lib/schemas";
 import { deleteWorkspaceAction } from "@/features/workspaces/server/actions";
 import { useActionForm } from "@/hooks/use-action-form";
 import { cn } from "@/lib/utils";
 
 const DELETE_FAILED = "Não foi possível excluir o workspace. Tente de novo.";
-
-function confirmationSchema(workspaceName: string) {
-  return z.object({
-    confirmation: z
-      .string()
-      .refine((value) => value === workspaceName, WORKSPACE_NAME_MISMATCH),
-  });
-}
 
 type DeleteWorkspaceProps = {
   workspaceId: string;
@@ -46,7 +37,7 @@ export function DeleteWorkspace({
     submit,
     isPending,
   } = useActionForm({
-    schema: confirmationSchema(workspaceName),
+    schema: workspaceNameConfirmationSchema(workspaceName),
     defaultValues: { confirmation: "" },
     action: async ({ confirmation }) =>
       deleteWorkspaceAction(workspaceId, confirmation),
