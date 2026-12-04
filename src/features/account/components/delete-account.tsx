@@ -1,9 +1,10 @@
 import { unstable_rethrow } from "next/navigation";
 import { DeleteAccountDialog } from "@/features/account/components/delete-account-dialog";
+import type { DeletionPlan } from "@/features/account/lib/account-deletion";
 import { getAccountDeletionPlan } from "@/features/account/server/account-deletion";
 import { RetryButton } from "@/features/boards/components/board/retry-button";
 
-async function loadPlan(userId: string) {
+export async function loadDeletionPlan(userId: string) {
   try {
     return await getAccountDeletionPlan(userId);
   } catch (error) {
@@ -13,9 +14,7 @@ async function loadPlan(userId: string) {
   }
 }
 
-export async function DeleteAccount({ userId }: { userId: string }) {
-  const plan = await loadPlan(userId);
-
+export function DeleteAccount({ plan }: { plan: DeletionPlan | null }) {
   return (
     <section
       aria-labelledby="delete-account-title"
