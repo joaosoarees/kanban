@@ -27,6 +27,12 @@ function sendDeletedMailAfterResponse(
   });
 }
 
+async function leaveDeletedAccount(): Promise<ActionResult> {
+  await endSession();
+  await forgetInvite();
+  return { status: "success", data: undefined };
+}
+
 export async function deleteAccountAction(
   input: unknown,
 ): Promise<ActionResult> {
@@ -38,6 +44,9 @@ export async function deleteAccountAction(
 
   const { password, deletingWorkspaceIds } = parsed.data;
   const check = await checkAccountPassword(user.id, password, new Date());
+  if (check.status === "gone") {
+    return leaveDeletedAccount();
+  }
   if (check.status !== "match") {
     return passwordRefused(check, "password");
   }
@@ -74,7 +83,5 @@ export async function deleteAccountAction(
       deletedWorkspaces: outcome.deletedWorkspaceIds.length,
     });
   }
-  await endSession();
-  await forgetInvite();
-  return { status: "success", data: undefined };
+  return leaveDeletedAccount();
 }
