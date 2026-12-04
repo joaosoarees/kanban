@@ -16,6 +16,7 @@ import {
   WORKSPACE_GONE,
 } from "@/features/workspaces/server/access";
 import { can } from "@/features/workspaces/lib/permissions";
+import { WORKSPACE_NAME_MISMATCH } from "@/features/workspaces/lib/schemas";
 import type { Prisma, Role } from "@/generated/prisma/client";
 import {
   FORBIDDEN,
@@ -181,10 +182,7 @@ export async function transferOwnershipAction(
 
   const { userId, confirmation } = parsed.data;
   if (confirmation !== actor.name) {
-    return {
-      status: "error",
-      message: "Digite o nome do workspace exatamente como aparece.",
-    };
+    return { status: "error", message: WORKSPACE_NAME_MISMATCH };
   }
 
   const target = await loadTarget(db, actor.workspaceId, userId);
