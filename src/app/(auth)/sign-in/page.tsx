@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import { Suspense } from "react";
 import { AccountDeletedNote } from "@/features/account/components/account-deleted-note";
 import { AuthHeading } from "@/features/auth/components/auth-heading";
 import { SignInForm } from "@/features/auth/components/sign-in-form";
@@ -7,9 +8,17 @@ import { loadRememberedInvite } from "@/features/members/server/invite-acceptanc
 
 export const metadata: Metadata = { title: "Entrar" };
 
-export default async function SignInPage({
+export default function SignInPage({ searchParams }: PageProps<"/sign-in">) {
+  return (
+    <Suspense fallback={null}>
+      <SignInContent searchParams={searchParams} />
+    </Suspense>
+  );
+}
+
+async function SignInContent({
   searchParams,
-}: PageProps<"/sign-in">) {
+}: Pick<PageProps<"/sign-in">, "searchParams">) {
   const { conta } = await searchParams;
   const accountDeleted = conta === "excluida";
   const invite = accountDeleted ? null : await loadRememberedInvite();
