@@ -34,7 +34,9 @@ export async function DeleteAccount({ userId }: { userId: string }) {
           </p>
         )}
       </div>
-      {plan === null ? <RetryButton /> : <DeleteAccountDialog plan={plan} />}
+      <div className="w-full sm:ml-auto sm:w-auto">
+        {plan === null ? <RetryButton /> : <DeleteAccountDialog plan={plan} />}
+      </div>
     </section>
   );
 }

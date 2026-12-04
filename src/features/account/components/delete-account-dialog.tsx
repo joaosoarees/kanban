@@ -65,7 +65,7 @@ export function DeleteAccountDialog({ plan }: { plan: DeletionPlan }) {
         onClick={() => {
           setOpen(true);
         }}
-        className={cn("h-10 px-4", dangerOutlineButton)}
+        className={cn("h-10 w-full px-4 sm:w-36", dangerOutlineButton)}
       >
         <Trash2 aria-hidden />
         Excluir conta
