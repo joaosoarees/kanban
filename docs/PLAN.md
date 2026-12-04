@@ -420,6 +420,12 @@ Decisões de 04/12. A exclusão da conta esbarrava em ser o único OWNER (fatia 
   - O cookie da sessão é apagado, e o cliente sai com `window.location.replace` para `/sign-in?conta=excluida`, e a página lê o parâmetro e mostra o aviso "Sua conta foi excluída.", como no sign-out, para não deixar na aba nada renderizado para a conta.
   - As outras sessões caem no próximo pedido, porque o `getCurrentUser` não acha mais a linha.
   - O e-mail fica livre na hora para um cadastro novo.
+- Efeitos aceitos na auditoria da release, em 04/12:
+  - Trocar a senha ou o e-mail numa aba enquanto a conta é excluída em outra mostra "Senha atual incorreta.": a conta que sumiu cai no mesmo caminho da senha errada.
+  - Outras escritas da própria pessoa, em outra aba e na janela da exclusão (histórico, card, anexo, aceitar convite), ainda podem falhar com erro inesperado. Nada se corrompe.
+  - Depois de transferir a posse, o foco fica onde fica ao remover um membro.
+  - Se a resposta da exclusão se perde na rede depois do commit, a aba fica com o diálogo, como em qualquer action que perde a resposta.
+- A lista de workspaces do diálogo é uma região nomeada que recebe foco só enquanto rola, pela regra `scrollable-region-focusable` do axe. Para isso o `.oxlintrc.json` desliga `jsx-a11y/no-noninteractive-tabindex` e `jsx-a11y/prefer-tag-over-role` só no `scroll-region.tsx`.
 - **Ordem dos PRs na `release/slice-24`:**
   1. Este plano.
   2. Transferir posse: regra e action.
