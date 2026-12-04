@@ -109,7 +109,12 @@ export function DeletionGroups({ plan }: { plan: DeletionPlan }) {
   }
 
   return (
-    <div className="mt-4 -mr-2 flex max-h-[min(404px,45svh)] flex-col gap-4 overflow-y-auto pr-2">
+    <div
+      role="region"
+      aria-label="Workspaces afetados"
+      tabIndex={0}
+      className="mt-4 -mr-2 flex max-h-[min(404px,45svh)] flex-col gap-4 overflow-y-auto rounded-md pr-2 outline-hidden focus-visible:ring-3 focus-visible:ring-ring/50"
+    >
       <DeletionGroup
         kind="blocking"
         title="Você é o único dono"
