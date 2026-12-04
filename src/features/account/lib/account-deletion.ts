@@ -8,7 +8,12 @@ export type DeletionMembership = {
   memberCount: number;
 };
 
-export type WorkspaceRef = { id: string; slug: string; name: string };
+export type WorkspaceRef = {
+  id: string;
+  slug: string;
+  name: string;
+  role: Role;
+};
 
 export type DeletionPlan = {
   blocking: WorkspaceRef[];
@@ -21,6 +26,7 @@ function refOf(membership: DeletionMembership): WorkspaceRef {
     id: membership.workspaceId,
     slug: membership.slug,
     name: membership.name,
+    role: membership.role,
   };
 }
 
