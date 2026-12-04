@@ -9,18 +9,18 @@ import { ConfirmDialog } from "@/components/confirm-dialog";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
+import { WORKSPACE_NAME_MISMATCH } from "@/features/workspaces/lib/schemas";
 import { deleteWorkspaceAction } from "@/features/workspaces/server/actions";
 import { useActionForm } from "@/hooks/use-action-form";
 import { cn } from "@/lib/utils";
 
 const DELETE_FAILED = "Não foi possível excluir o workspace. Tente de novo.";
-const NAME_MISMATCH = "Digite o nome do workspace exatamente como aparece.";
 
 function confirmationSchema(workspaceName: string) {
   return z.object({
     confirmation: z
       .string()
-      .refine((value) => value === workspaceName, NAME_MISMATCH),
+      .refine((value) => value === workspaceName, WORKSPACE_NAME_MISMATCH),
   });
 }
 

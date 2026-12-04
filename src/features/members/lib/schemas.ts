@@ -25,3 +25,8 @@ export const changeRoleSchema = z.object({
 export const removeMemberSchema = z.object({
   userId: z.uuid(),
 });
+
+export const transferOwnershipSchema = z.object({
+  userId: z.uuid(),
+  confirmation: z.string(),
+});

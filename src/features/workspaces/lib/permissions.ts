@@ -7,6 +7,7 @@ export type WorkspaceAction =
   | "renameWorkspace"
   | "deleteWorkspace"
   | "leaveWorkspace"
+  | "transferOwnership"
   | "manageBoards"
   | "manageColumns"
   | "manageCards"
@@ -36,6 +37,8 @@ const RULES: Record<WorkspaceAction, Rule> = {
   leaveWorkspace: (actor) => actor !== "OWNER",
   changeRole: canManageMember,
   removeMember: canManageMember,
+  transferOwnership: (actor, target) =>
+    actor === "OWNER" && target !== undefined && !target.isSelf,
   manageBoards: canManage,
   manageColumns: () => true,
   manageCards: () => true,

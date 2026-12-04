@@ -10,6 +10,7 @@ import {
 import {
   createWorkspaceSchema,
   renameWorkspaceSchema,
+  WORKSPACE_NAME_MISMATCH,
 } from "@/features/workspaces/lib/schemas";
 import { slugify, withRandomSuffix } from "@/features/workspaces/lib/slug";
 import {
@@ -124,10 +125,7 @@ export async function deleteWorkspaceAction(
     return FORBIDDEN;
   }
   if (confirmation !== actor.name) {
-    return {
-      status: "error",
-      message: "Digite o nome do workspace exatamente como aparece.",
-    };
+    return { status: "error", message: WORKSPACE_NAME_MISMATCH };
   }
 
   const refused = await db.$transaction(async (tx) => {

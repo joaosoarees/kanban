@@ -3,6 +3,9 @@ import { hasNoNul, hasVisibleText, INVALID_CHARACTER } from "@/lib/text";
 
 export const WORKSPACE_NAME_MAX_LENGTH = 60;
 
+export const WORKSPACE_NAME_MISMATCH =
+  "Digite o nome do workspace exatamente como aparece.";
+
 export const createWorkspaceSchema = z.object({
   name: z
     .string()
