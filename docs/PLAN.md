@@ -425,6 +425,7 @@ Decisões de 04/12. A exclusão da conta esbarrava em ser o único OWNER (fatia 
   - Outras escritas da própria pessoa, em outra aba e na janela da exclusão (histórico, card, anexo, aceitar convite), ainda podem falhar com erro inesperado. Nada se corrompe.
   - Depois de transferir a posse, o foco fica onde fica ao remover um membro.
   - Se a resposta da exclusão se perde na rede depois do commit, a aba fica com o diálogo, como em qualquer action que perde a resposta.
+  - O formulário aceita no máximo 1000 workspaces a excluir. Quem é o único membro de mais de 1000 recebe o erro genérico e não exclui a conta, como a conta que estoura o prazo de 5 s.
 - A lista de workspaces do diálogo é uma região nomeada que recebe foco só enquanto rola, pela regra `scrollable-region-focusable` do axe. Para isso o `.oxlintrc.json` desliga `jsx-a11y/no-noninteractive-tabindex` e `jsx-a11y/prefer-tag-over-role` só no `scroll-region.tsx`.
 - **Ordem dos PRs na `release/slice-24`:**
   1. Este plano.
