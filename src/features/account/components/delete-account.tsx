@@ -1,3 +1,4 @@
+import { unstable_rethrow } from "next/navigation";
 import { DeleteAccountDialog } from "@/features/account/components/delete-account-dialog";
 import { getAccountDeletionPlan } from "@/features/account/server/account-deletion";
 import { RetryButton } from "@/features/boards/components/board/retry-button";
@@ -6,6 +7,7 @@ async function loadPlan(userId: string) {
   try {
     return await getAccountDeletionPlan(userId);
   } catch (error) {
+    unstable_rethrow(error);
     console.error(error);
     return null;
   }
