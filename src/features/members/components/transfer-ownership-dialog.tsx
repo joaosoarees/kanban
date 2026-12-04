@@ -2,24 +2,15 @@
 
 import { useWatch } from "react-hook-form";
 import { toast } from "sonner";
-import * as z from "zod";
 import { ConfirmDialog } from "@/components/confirm-dialog";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { transferOwnershipAction } from "@/features/members/server/actions";
 import type { WorkspaceMember } from "@/features/members/server/queries";
-import { WORKSPACE_NAME_MISMATCH } from "@/features/workspaces/lib/schemas";
+import { workspaceNameConfirmationSchema } from "@/features/workspaces/lib/schemas";
 import { useActionForm } from "@/hooks/use-action-form";
 
 const TRANSFER_FAILED = "Não foi possível transferir a posse. Tente de novo.";
-
-function confirmationSchema(workspaceName: string) {
-  return z.object({
-    confirmation: z
-      .string()
-      .refine((value) => value === workspaceName, WORKSPACE_NAME_MISMATCH),
-  });
-}
 
 type TransferOwnershipDialogProps = {
   workspaceId: string;
@@ -46,7 +37,7 @@ export function TransferOwnershipDialog({
     submit,
     isPending,
   } = useActionForm({
-    schema: confirmationSchema(workspaceName),
+    schema: workspaceNameConfirmationSchema(workspaceName),
     defaultValues: { confirmation: "" },
     action: async ({ confirmation }) =>
       transferOwnershipAction(workspaceId, {

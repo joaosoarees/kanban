@@ -19,3 +19,11 @@ export const createWorkspaceSchema = z.object({
 });
 
 export const renameWorkspaceSchema = createWorkspaceSchema;
+
+export function workspaceNameConfirmationSchema(workspaceName: string) {
+  return z.object({
+    confirmation: z
+      .string()
+      .refine((value) => value === workspaceName, WORKSPACE_NAME_MISMATCH),
+  });
+}
