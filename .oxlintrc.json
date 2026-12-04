@@ -91,6 +91,13 @@
       }
     },
     {
+      "files": ["src/features/account/components/scroll-region.tsx"],
+      "rules": {
+        "jsx-a11y/no-noninteractive-tabindex": "off",
+        "jsx-a11y/prefer-tag-over-role": "off"
+      }
+    },
+    {
       "files": ["src/components/ui/**"],
       "rules": {
         "jsx-a11y/prefer-tag-over-role": "off",

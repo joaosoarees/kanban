@@ -13,7 +13,8 @@ import { db } from "@/server/db";
 export type PasswordCheck =
   | { status: "match"; passwordHash: string }
   | { status: "wrong" }
-  | { status: "locked"; minutes: number };
+  | { status: "locked"; minutes: number }
+  | { status: "gone" };
 
 const GUARD_SELECT = {
   passwordHash: true,
@@ -22,6 +23,7 @@ const GUARD_SELECT = {
 } as const;
 
 type Reservation =
+  | { status: "gone" }
   | { status: "locked"; minutes: number }
   | { status: "reserved"; passwordHash: string; reserved: PasswordGuard };
 
@@ -32,10 +34,13 @@ async function lockUser(tx: Prisma.TransactionClient, userId: string) {
 async function reserveAttempt(userId: string, now: Date): Promise<Reservation> {
   return db.$transaction(async (tx) => {
     await lockUser(tx, userId);
-    const guard = await tx.user.findUniqueOrThrow({
+    const guard = await tx.user.findUnique({
       where: { id: userId },
       select: GUARD_SELECT,
     });
+    if (!guard) {
+      return { status: "gone" };
+    }
     if (isPasswordLocked(guard, now)) {
       return { status: "locked", minutes: minutesUntilUnlock(guard, now) };
     }
@@ -81,7 +86,7 @@ export async function checkAccountPassword(
   now: Date,
 ): Promise<PasswordCheck> {
   const reservation = await reserveAttempt(userId, now);
-  if (reservation.status === "locked") {
+  if (reservation.status !== "reserved") {
     await verifyPassword(password, null);
     return reservation;
   }

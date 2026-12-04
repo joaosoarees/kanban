@@ -19,10 +19,8 @@ import {
   verifyCodeSchema,
 } from "@/features/auth/lib/email-code";
 import { hashPassword } from "@/features/auth/server/password";
-import {
-  checkAccountPassword,
-  type PasswordCheck,
-} from "@/features/auth/server/password-check";
+import { checkAccountPassword } from "@/features/auth/server/password-check";
+import { passwordRefused } from "@/features/account/server/password-refused";
 import {
   invalidFields,
   type ActionError,
@@ -50,8 +48,6 @@ export async function renameAction(
   return { status: "success", data: { name } };
 }
 
-const WRONG_PASSWORD = "Senha atual incorreta.";
-
 const EMAIL_TAKEN = "Este e-mail já está em uso. Escolha outro.";
 
 const EMAIL_CHANGE_GONE: ActionError = {
@@ -65,17 +61,6 @@ function waitForCode(waitSeconds: number): ActionError {
     status: "error",
     message: `Espere ${waitSeconds} s para pedir outro código.`,
   };
-}
-
-function passwordRefused(
-  check: Exclude<PasswordCheck, { status: "match" }>,
-  field: "currentPassword" | "password",
-): ActionError {
-  const message =
-    check.status === "locked"
-      ? `Muitas tentativas com a senha errada. Tente de novo em ${check.minutes} min.`
-      : WRONG_PASSWORD;
-  return { status: "error", message, fieldErrors: { [field]: [message] } };
 }
 
 export async function changePasswordAction(

@@ -92,8 +92,22 @@ describe("can", () => {
     );
   });
 
+  it("should let only the owner transfer ownership, to any other member", () => {
+    expect(can("OWNER", "transferOwnership", admin)).toBe(true);
+    expect(can("OWNER", "transferOwnership", member)).toBe(true);
+    expect(can("ADMIN", "transferOwnership", member)).toBe(false);
+    expect(can("MEMBER", "transferOwnership", admin)).toBe(false);
+  });
+
+  it("should never transfer ownership to the actor", () => {
+    expect(
+      can("OWNER", "transferOwnership", { role: "OWNER", isSelf: true }),
+    ).toBe(false);
+  });
+
   it("should refuse target-based actions without a target", () => {
     expect(can("OWNER", "changeRole")).toBe(false);
     expect(can("OWNER", "removeMember")).toBe(false);
+    expect(can("OWNER", "transferOwnership")).toBe(false);
   });
 });
