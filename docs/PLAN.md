@@ -413,6 +413,7 @@ Decisões de 04/12. A exclusão da conta esbarrava em ser o único OWNER (fatia 
   - o `setCardAssigneeAction` trava a membership do responsável com `FOR KEY SHARE` e, ao gravar o card, a chave estrangeira espera o `FOR UPDATE` da linha em `users`;
   - o `removeMembership` espera aquela membership para apagá-la.
 - O PR da exclusão reproduz esse ciclo com duas sessões. A transação roda pelo `transact` (`src/server/transaction.ts`), que já refaz tudo em caso de deadlock (`40P01`) ou conflito (`P2034`), no máximo 3 vezes.
+- Medido em 04/12: com a atribuição concorrente, o PostgreSQL acusou o deadlock nesse ciclo e abortou a outra sessão; a exclusão terminou certa. A transação usa o prazo padrão de 5 s do Prisma, e uma conta em centenas de workspaces pode passar dele e falhar sem apagar nada. Ficou assim (revisão de 04/12).
 - **Depois do commit:**
   - Os anexos dos workspaces excluídos saem do bucket com `after`.
   - Um e-mail de confirmação vai para o endereço que a conta tinha, também com `after`.
