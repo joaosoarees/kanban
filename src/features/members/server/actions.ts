@@ -127,7 +127,7 @@ export async function transferOwnershipAction(
 ): Promise<ActionResult> {
   const actor = await loadActor(workspaceId);
   const parsed = transferOwnershipSchema.safeParse(input);
-  if (!actor) {
+  if (actor?.role !== "OWNER") {
     return FORBIDDEN;
   }
   if (!parsed.success) {
