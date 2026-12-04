@@ -467,4 +467,4 @@ Decisões de 04/12. A exclusão da conta esbarrava em ser o único OWNER (fatia 
 21. [x] Histórico do card
 22. [x] Anexos no card
 23. [x] Sidebar acima do workspace
-24. [ ] Excluir a conta e transferir posse
+24. [x] Excluir a conta e transferir posse
