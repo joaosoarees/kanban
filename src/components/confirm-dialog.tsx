@@ -16,7 +16,7 @@ import {
   AlertDialogHeader,
   AlertDialogTitle,
 } from "@/components/ui/alert-dialog";
-import { dangerButton } from "@/components/button-styles";
+import { dangerButton, primaryButton } from "@/components/button-styles";
 import { PendingButton } from "@/components/pending-button";
 import type { ActionResult } from "@/lib/action-result";
 import { runAction } from "@/lib/run-action";
@@ -40,6 +40,7 @@ type ConfirmDialogProps = {
   pendingLabel: string;
   cancelLabel?: string;
   confirmDisabled?: boolean;
+  tone?: "danger" | "brand";
   finalFocus?: ComponentProps<typeof AlertDialogContent>["finalFocus"];
   children?: ReactNode;
 } & (
@@ -59,6 +60,7 @@ export function ConfirmDialog({
   pendingLabel,
   cancelLabel = "Cancelar",
   confirmDisabled = false,
+  tone = "danger",
   finalFocus,
   onConfirm,
   form,
@@ -113,7 +115,10 @@ export function ConfirmDialog({
           disabled={confirmDisabled}
           isPending={isPending}
           pendingLabel={pendingLabel}
-          className={cn("h-10 px-4", dangerButton)}
+          className={cn(
+            "h-10 px-4",
+            tone === "danger" ? dangerButton : primaryButton,
+          )}
         >
           {confirmLabel}
         </PendingButton>
