@@ -177,6 +177,10 @@ Nunca parecer: painel SaaS genérico, corporativo pesado (Jira/ERP), infantil (n
 - 2026-11-30 — Quando o foco fica sem lugar depois de excluir um anexo, cancelar um envio ou tirar uma linha com falha, ele vai para o primeiro botão da linha vizinha, senão para "Anexar arquivo", senão para o título "Anexos". Com o card cheio, o aviso de falha aparece ao lado de "Limite de 20 anexos.", sem esconder o limite.
 - 2026-11-30 — Excluir um anexo pede confirmação ("Excluir anexo?"). O × aparece para quem enviou e para admin e dono, como nos comentários. Fechar o card enquanto um arquivo ainda está sendo enviado usa o "Descartar as alterações?" que já existe, dizendo qual envio será cancelado.
 - 2026-11-30 — O histórico ganha "anexou X" e "excluiu o anexo X".
+- 2026-12-04 — Excluir a conta e transferir posse desenhados no canvas da fatia 24 (https://claude.ai/artifact/W1M5QvCAj4pznoNKMV84bx, telas 24.1 a 24.5, claro e escuro, diálogo também no celular), aprovados.
+- 2026-12-04 — `/account` ganha um quarto bloco, "Excluir a conta", no molde do "Excluir workspace"; o subtítulo da página vira "Nome, senha, e-mail e exclusão da conta.". O diálogo lista "Você é o único dono" (bloqueia, com link para Membros), "Excluídos com a conta" e "Você sai de"; grupo vazio some e a lista rola dentro do diálogo. Confirmar pede a senha atual; com bloqueio não há campo de senha e só resta "Fechar".
+- 2026-12-04 — "Algo mudou nos seus workspaces" aparece no topo do diálogo, com as listas já atualizadas e a senha mantida. Depois de excluir, a página carrega `/sign-in?conta=excluida` como documento novo, com uma faixa neutra "Sua conta foi excluída."; com convite lembrado, só essa faixa aparece, porque o convite era da conta excluída.
+- 2026-12-04 — "Tornar dono…" é o último item do seletor de papel, depois de um separador, e só a pessoa dona o vê. O diálogo pede o nome do workspace, tem título neutro em gênero ("Passar a posse de X para Y?") e o botão "Transferir posse" é da cor da marca, porque nada é apagado.
 
 ## Perguntas abertas
 
