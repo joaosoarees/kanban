@@ -1,3 +1,4 @@
+import { DeleteAccount } from "@/features/account/components/delete-account";
 import { EmailCard } from "@/features/account/components/email-card";
 import { NameForm } from "@/features/account/components/name-form";
 import { PasswordForm } from "@/features/account/components/password-form";
@@ -13,6 +14,7 @@ export async function AccountSections() {
       <NameForm name={user.name} />
       <PasswordForm />
       <EmailCard email={user.email} change={change} />
+      <DeleteAccount userId={user.id} />
     </div>
   );
 }

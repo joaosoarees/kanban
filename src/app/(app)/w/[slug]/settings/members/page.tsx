@@ -47,6 +47,7 @@ export default async function MembersPage({
       )}
       <MemberList
         workspaceId={workspace.id}
+        workspaceName={workspace.name}
         members={members}
         viewer={{ userId: user.id, role: workspace.role }}
       />

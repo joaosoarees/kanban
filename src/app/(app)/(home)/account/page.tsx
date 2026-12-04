@@ -13,7 +13,7 @@ export default function AccountPage() {
           Sua conta
         </h1>
         <p className="text-sm text-muted-foreground">
-          Nome, senha e e-mail que você usa para entrar.
+          Nome, senha, e-mail e exclusão da conta.
         </p>
       </div>
       <Suspense fallback={<AccountSkeleton />}>

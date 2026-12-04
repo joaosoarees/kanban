@@ -25,7 +25,7 @@ describe("planAccountDeletion", () => {
     const plan = planAccountDeletion([owned]);
 
     expect(plan).toEqual({
-      blocking: [{ id: "w1", slug: "time", name: "Time" }],
+      blocking: [{ id: "w1", slug: "time", name: "Time", role: "OWNER" }],
       deleting: [],
       leaving: [],
     });
@@ -38,7 +38,7 @@ describe("planAccountDeletion", () => {
 
     expect(plan).toEqual({
       blocking: [],
-      deleting: [{ id: "w1", slug: "time", name: "Time" }],
+      deleting: [{ id: "w1", slug: "time", name: "Time", role: "OWNER" }],
       leaving: [],
     });
   });
@@ -57,8 +57,8 @@ describe("planAccountDeletion", () => {
       blocking: [],
       deleting: [],
       leaving: [
-        { id: "w1", slug: "time", name: "Time" },
-        { id: "w2", slug: "b", name: "B" },
+        { id: "w1", slug: "time", name: "Time", role: "ADMIN" },
+        { id: "w2", slug: "b", name: "B", role: "MEMBER" },
       ],
     });
   });
