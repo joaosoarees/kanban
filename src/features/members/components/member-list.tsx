@@ -14,6 +14,7 @@ import {
   changeRoleAction,
   removeMemberAction,
 } from "@/features/members/server/actions";
+import { TransferOwnershipDialog } from "@/features/members/components/transfer-ownership-dialog";
 import type { WorkspaceMember } from "@/features/members/server/queries";
 import { RoleBadge } from "@/features/workspaces/components/role-badge";
 import { can } from "@/features/workspaces/lib/permissions";
@@ -51,11 +52,17 @@ function removeDescription(member: WorkspaceMember | null) {
 
 type MemberListProps = {
   workspaceId: string;
+  workspaceName: string;
   members: WorkspaceMember[];
   viewer: { userId: string; role: Role };
 };
 
-export function MemberList({ workspaceId, members, viewer }: MemberListProps) {
+export function MemberList({
+  workspaceId,
+  workspaceName,
+  members,
+  viewer,
+}: MemberListProps) {
   const [optimisticMembers, applyOptimistic] = useOptimistic(
     members,
     applyChange,
@@ -65,6 +72,10 @@ export function MemberList({ workspaceId, members, viewer }: MemberListProps) {
     null,
   );
   const [isRemoveOpen, setIsRemoveOpen] = useState(false);
+  const [transferTarget, setTransferTarget] = useState<WorkspaceMember | null>(
+    null,
+  );
+  const [isTransferOpen, setIsTransferOpen] = useState(false);
 
   const changeRole = (member: WorkspaceMember, role: AssignableRole) => {
     if (role === member.role) {
@@ -169,6 +180,14 @@ export function MemberList({ workspaceId, members, viewer }: MemberListProps) {
                     onChange={(role) => {
                       changeRole(member, role);
                     }}
+                    onTransfer={
+                      can(viewer.role, "transferOwnership", target)
+                        ? () => {
+                            setTransferTarget(member);
+                            setIsTransferOpen(true);
+                          }
+                        : undefined
+                    }
                   />
                 ) : (
                   <span className="inline-flex w-28">
@@ -205,6 +224,13 @@ export function MemberList({ workspaceId, members, viewer }: MemberListProps) {
         confirmLabel="Remover"
         pendingLabel="Removendo…"
         onConfirm={confirmRemove}
+      />
+      <TransferOwnershipDialog
+        workspaceId={workspaceId}
+        workspaceName={workspaceName}
+        target={transferTarget}
+        open={isTransferOpen}
+        onOpenChange={setIsTransferOpen}
       />
     </section>
   );

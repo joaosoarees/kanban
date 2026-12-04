@@ -1,11 +1,13 @@
 "use client";
 
-import { ChevronDown } from "lucide-react";
+import { ChevronDown, Crown } from "lucide-react";
 import {
   DropdownMenu,
   DropdownMenuContent,
+  DropdownMenuItem,
   DropdownMenuRadioGroup,
   DropdownMenuRadioItem,
+  DropdownMenuSeparator,
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
 import { ROLE_LABELS } from "@/features/workspaces/components/role-badge";
@@ -31,6 +33,7 @@ type RoleMenuProps = {
   label: string;
   value: AssignableRole;
   onChange: (role: AssignableRole) => void;
+  onTransfer?: () => void;
   className?: string;
 };
 
@@ -39,6 +42,7 @@ export function RoleMenu({
   label,
   value,
   onChange,
+  onTransfer,
   className,
 }: RoleMenuProps) {
   return (
@@ -79,6 +83,23 @@ export function RoleMenu({
             </DropdownMenuRadioItem>
           ))}
         </DropdownMenuRadioGroup>
+        {onTransfer !== undefined && (
+          <>
+            <DropdownMenuSeparator className="-mx-1.5 my-1.5" />
+            <DropdownMenuItem
+              onClick={onTransfer}
+              className="cursor-pointer items-start gap-2 rounded-md py-2 pr-8 pl-2"
+            >
+              <Crown aria-hidden className="mt-0.5 size-4" />
+              <span className="flex flex-col gap-0.5">
+                <span className="text-sm font-medium">Tornar dono…</span>
+                <span className="text-[13px]/snug text-muted-foreground">
+                  Passa a posse para esta pessoa. Você vira admin.
+                </span>
+              </span>
+            </DropdownMenuItem>
+          </>
+        )}
       </DropdownMenuContent>
     </DropdownMenu>
   );
