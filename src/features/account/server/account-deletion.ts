@@ -16,6 +16,7 @@ export type DeletionOutcome =
       email: string;
       name: string;
       deletedWorkspaceIds: string[];
+      leftWorkspaces: number;
     }
   | { status: "changed" }
   | { status: "password-changed" }
@@ -141,6 +142,7 @@ export async function deleteAccount(
       email: account.email,
       name: account.name,
       deletedWorkspaceIds,
+      leftWorkspaces: leaving.size,
     };
   });
 }
