@@ -109,7 +109,7 @@ export function CommentItem({
   const isEditing = edit.commentId === comment.id;
   const [isDeleting, setIsDeleting] = useState(false);
 
-  const authorName = comment.author?.name ?? "Ex-membro";
+  const authorName = comment.author?.name ?? "Conta removida";
   const showActions = !isEditing && (comment.canEdit || comment.canDelete);
 
   return (
