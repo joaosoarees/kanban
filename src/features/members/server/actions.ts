@@ -6,6 +6,7 @@ import { recordActivities } from "@/features/boards/server/activity";
 import {
   changeRoleSchema,
   removeMemberSchema,
+  transferOwnershipSchema,
 } from "@/features/members/lib/schemas";
 import {
   loadActor,
@@ -162,6 +163,65 @@ export async function removeMemberAction(
   });
 
   revalidateWorkspace(actor.slug);
+  return refused ?? { status: "success", data: undefined };
+}
+
+export async function transferOwnershipAction(
+  workspaceId: unknown,
+  input: unknown,
+): Promise<ActionResult> {
+  const actor = await loadActor(workspaceId);
+  const parsed = transferOwnershipSchema.safeParse(input);
+  if (!actor) {
+    return FORBIDDEN;
+  }
+  if (!parsed.success) {
+    return INVALID;
+  }
+
+  const { userId, confirmation } = parsed.data;
+  if (confirmation !== actor.name) {
+    return {
+      status: "error",
+      message: "Digite o nome do workspace exatamente como aparece.",
+    };
+  }
+
+  const target = await loadTarget(db, actor.workspaceId, userId);
+  if (!target) {
+    revalidateWorkspace(actor.slug);
+    return { status: "error", message: "Essa pessoa já saiu do workspace." };
+  }
+
+  const refused = await db.$transaction(async (tx) => {
+    const denied = await recheckActor(tx, actor, "transferOwnership", {
+      role: target.role,
+      isSelf: userId === actor.userId,
+    });
+    if (denied) {
+      return denied;
+    }
+    const current = await loadTarget(tx, actor.workspaceId, userId);
+    if (!current) {
+      return MEMBER_CHANGED;
+    }
+    await tx.membership.update({
+      where: {
+        userId_workspaceId: {
+          userId: actor.userId,
+          workspaceId: actor.workspaceId,
+        },
+      },
+      data: { role: "ADMIN" },
+    });
+    await tx.membership.update({
+      where: { userId_workspaceId: { userId, workspaceId: actor.workspaceId } },
+      data: { role: "OWNER" },
+    });
+    return null;
+  });
+
+  revalidatePath("/", "layout");
   return refused ?? { status: "success", data: undefined };
 }
 
