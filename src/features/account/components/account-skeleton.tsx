@@ -17,6 +17,14 @@ export function AccountSkeleton() {
             <Skeleton className="mt-2 h-10 w-full bg-muted-strong" />
           </div>
         ))}
+        <div className="flex items-center justify-between gap-4 rounded-xl border bg-card p-5">
+          <div className="flex flex-1 flex-col gap-2">
+            <Skeleton className="h-4 w-32 bg-muted-strong" />
+            <Skeleton className="h-3.5 w-80 max-w-full bg-muted-strong" />
+            <Skeleton className="h-3.5 w-48 max-w-full bg-muted-strong" />
+          </div>
+          <Skeleton className="h-10 w-36 bg-muted-strong" />
+        </div>
       </div>
     </output>
   );
