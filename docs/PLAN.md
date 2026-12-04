@@ -383,6 +383,7 @@ Decisões de 04/12. A exclusão da conta esbarrava em ser o único OWNER (fatia 
 - O OWNER passa a posse para qualquer membro atual, de qualquer papel. Numa transação só, sob a trava do workspace, o OWNER vira ADMIN e o outro vira OWNER, nessa ordem: o índice parcial `memberships_single_owner_key` não aceita dois OWNER nem por um instante.
 - Regra nova `transferOwnership` em `permissions.ts`: só o OWNER, e nunca para si mesmo. A action relê o papel de quem transfere com `recheckActor` e relê o alvo dentro da transação. Se o alvo saiu no meio do caminho, nada muda e a action devolve o `MEMBER_CHANGED`, como o `removeMembership`.
 - Entrada: "Transferir posse" no menu da linha do membro, visível só para o OWNER, com o nome do workspace digitado para confirmar, como em excluir o workspace.
+- O nome digitado é comparado com o nome lido antes da trava, como em excluir o workspace: se alguém renomear o workspace nesse instante, o nome antigo ainda passa. Ficou assim (revisão de 04/12).
 - Os convites que o antigo OWNER mandou continuam valendo, porque convite só leva ADMIN ou MEMBER, e um ADMIN pode mandar esses dois.
 - Sem e-mail para o novo dono nesta fatia: ele vê o papel novo na página de membros.
 
