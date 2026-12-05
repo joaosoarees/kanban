@@ -60,6 +60,11 @@ export function BoardSearchProvider({
     setIsFieldOpen(false);
   }, []);
 
+  const retryAndFocus = useCallback(() => {
+    retry();
+    setFocusRequest((count) => count + 1);
+  }, [retry]);
+
   const clear = useCallback(() => {
     setText("");
     setIsFieldOpen(false);
@@ -78,7 +83,7 @@ export function BoardSearchProvider({
       openField,
       closeField,
       clear,
-      retry,
+      retry: retryAndFocus,
     }),
     [
       text,
@@ -90,7 +95,7 @@ export function BoardSearchProvider({
       openField,
       closeField,
       clear,
-      retry,
+      retryAndFocus,
     ],
   );
 
