@@ -46,3 +46,12 @@ export function ColumnPreview({
     </div>
   );
 }
+
+export function emptyColumnText(isFiltered: boolean, isSearching: boolean) {
+  if (!isFiltered) {
+    return "Sem cards";
+  }
+  return isSearching
+    ? "Nenhum card encontrado."
+    : "Nenhum card com esses filtros.";
+}

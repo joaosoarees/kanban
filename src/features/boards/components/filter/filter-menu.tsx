@@ -8,6 +8,9 @@ import {
   PopoverTrigger,
 } from "@/components/ui/popover";
 import { FilterOptions } from "@/features/boards/components/filter/filter-options";
+import { useBoardSearch } from "@/features/boards/components/search/board-search";
+import { BoardSearchField } from "@/features/boards/components/search/board-search-field";
+import { SearchFailure } from "@/features/boards/components/search/search-failure";
 import {
   replaceBoardFilter,
   useBoardFilter,
@@ -22,26 +25,50 @@ function clearFilter() {
   replaceBoardFilter(NO_FILTER);
 }
 
+function dragHintFor(hasFilter: boolean, isSearching: boolean) {
+  if (hasFilter && isSearching) {
+    return "Limpe a busca e os filtros para arrastar cards.";
+  }
+  if (isSearching) {
+    return "Limpe a busca para arrastar cards.";
+  }
+  return hasFilter ? "Limpe os filtros para arrastar cards." : null;
+}
+
 export function FilterMenu() {
   const filter = useBoardFilter();
   const count = activeFilterCount(filter);
+  const search = useBoardSearch();
+  const isSearching = search.words.length > 0;
+  const isFieldOpen = search.isFieldOpen || search.text !== "";
+  const dragHint = dragHintFor(count > 0, isSearching);
 
   return (
-    <div className="flex shrink-0 items-center gap-2 max-sm:order-1 sm:ml-auto">
-      {count > 0 && (
-        <>
-          <p className="hidden text-[13px] text-fg-muted lg:block">
-            Limpe os filtros para arrastar cards.
-          </p>
-          <Button
-            variant="ghost"
-            onClick={clearFilter}
-            className="hidden h-8 px-2.5 sm:inline-flex"
-          >
-            Limpar filtros
-          </Button>
-        </>
+    <div
+      className={cn(
+        "flex shrink-0 items-center gap-2 max-sm:order-1 sm:ml-auto",
+        isFieldOpen && "max-md:min-w-0 max-md:flex-1",
       )}
+    >
+      {search.status === "failed" ? (
+        <SearchFailure className="hidden xl:flex" />
+      ) : (
+        dragHint !== null && (
+          <p className="hidden text-[13px] whitespace-nowrap text-fg-muted xl:block">
+            {dragHint}
+          </p>
+        )
+      )}
+      {count > 0 && (
+        <Button
+          variant="ghost"
+          onClick={clearFilter}
+          className="hidden h-8 shrink-0 px-2.5 sm:inline-flex"
+        >
+          Limpar filtros
+        </Button>
+      )}
+      <BoardSearchField />
       <Popover>
         <PopoverTrigger
           aria-label={
@@ -50,7 +77,7 @@ export function FilterMenu() {
               : `Filtrar, ${count} ${count === 1 ? "filtro ativo" : "filtros ativos"}`
           }
           className={cn(
-            "inline-flex h-11 cursor-pointer items-center gap-1.5 rounded-lg border border-border bg-card px-3 text-sm font-medium text-foreground outline-hidden transition-colors duration-150 hover:border-border-control focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/50 motion-reduce:transition-none sm:h-8 sm:px-2.5",
+            "inline-flex h-11 shrink-0 cursor-pointer items-center gap-1.5 rounded-lg border border-border bg-card px-3 text-sm font-medium text-foreground outline-hidden transition-colors duration-150 hover:border-border-control focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/50 motion-reduce:transition-none sm:h-8 sm:px-2.5",
             count > 0 &&
               "border-accent-border bg-accent text-accent-foreground hover:border-accent-border-hover",
           )}
