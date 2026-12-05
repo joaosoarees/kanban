@@ -509,4 +509,4 @@ Decisões de 05/12. Os filtros da fatia 7 acham cards por etiqueta, responsável
 22. [x] Anexos no card
 23. [x] Sidebar acima do workspace
 24. [x] Excluir a conta e transferir posse
-25. [ ] Busca no quadro
+25. [x] Busca no quadro
