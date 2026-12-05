@@ -442,26 +442,26 @@ Decisões de 05/12. Os filtros da fatia 7 acham cards por etiqueta, responsável
 
 - Um campo "Buscar cards" na barra do quadro, ao lado do "Filtrar", que procura no título e na descrição dos cards do quadro aberto.
 - A comparação ignora maiúsculas e acentos ("reuniao" acha "Reunião"). O texto é quebrado em palavras, e o card precisa ter todas, em qualquer ordem, no título ou na descrição. O campo aceita até 100 caracteres.
-- O texto fica em `useState`, não na URL, pela regra do CLAUDE.md para buscas que filtram o que já está na tela. Recarregar a página limpa a busca; `Esc` limpa o campo.
+- O texto fica em `useState`, não na URL: a busca é passageira e não precisa sobreviver a um recarregamento nem ir num link. A regra do CLAUDE.md para buscas que só filtram o que já está na tela cobre os títulos; as descrições somam uma leitura ao servidor, que não muda onde o texto mora. Recarregar a página limpa a busca; `Esc` limpa o campo.
 - **Títulos no cliente:** o quadro já carrega o título de cada card, então os cards cujo título tem todas as palavras aparecem a cada tecla, sem esperar o servidor. A regra fica em `board-filter.ts`, com testes.
 - **Descrições no servidor:** o quadro não carrega as descrições, que têm até 5.000 caracteres cada, e toda action que revalida o quadro mandaria todas de novo. Um `GET /api/workspaces/[workspaceId]/boards/[boardId]/search?q=` devolve só os ids dos cards do quadro que têm todas as palavras no título ou na descrição.
   - Segue as rotas de descrição, comentários e histórico: `getCurrentUser`, `loadActorFor`, 401 sem sessão, 404 sem acesso ou quadro inexistente e `Cache-Control: private, no-store`. O texto passa por um schema Zod (de 2 a 100 caracteres depois do `trim`).
   - Route Handler, não Server Action: é uma leitura, e as actions chamadas do cliente vão uma de cada vez.
-  - A consulta é um `$queryRaw` com cada palavra como parâmetro ligado, comparada por `LIKE` com `%`, `_` e `\` escapados, sobre `unaccent(lower(...))` do título e da descrição. A migration cria a extensão `unaccent`, que vem na imagem `postgres:18`.
+  - A consulta é um `$queryRaw` com cada palavra como parâmetro ligado, comparada por `LIKE` com `%`, `_` e `\` escapados, sobre `unaccent(lower(...))` do título e da descrição. A migration cria a extensão `unaccent`, que vem na imagem `postgres:18`. Ela é "trusted", mas ainda exige o privilégio `CREATE` no banco: o PR da rota confere que o usuário das migrations em produção o tem, antes do deploy.
   - Sem índice novo: a consulta parte do quadro (`columns.board_id`, `cards.column_id`, já indexados) e só lê os cards dele. Antes do PR, um `EXPLAIN ANALYZE` num quadro com 2.000 cards e descrições longas confere o plano e o tempo; acima de 50 ms, volta para decisão.
 - **No cliente:**
-  - A busca no servidor sai 300 ms depois da última tecla e só com 2 caracteres ou mais.
+  - A busca no servidor sai 300 ms depois da última tecla e só com 2 caracteres ou mais. Com 1 caractere a busca é só pelos títulos, e o campo não mostra que procura nas descrições.
   - O cleanup do efeito cancela a anterior com `AbortController`, e uma resposta de um texto que já mudou é descartada.
   - O quadro mostra a união dos títulos que batem no cliente com os ids que vieram do servidor.
   - Enquanto o servidor não responde, os títulos já aparecem e o campo mostra que ainda procura nas descrições.
   - Se a busca falhar, os títulos ficam e aparece "Não deu para buscar nas descrições." com "Tentar de novo".
-  - Um 401 ou 404 segue o caminho das outras rotas do card.
+  - Um 401 ou 404 da busca relê a página com `router.refresh()`, que leva ao login ou ao "não encontrado" do quadro.
 - Busca e filtros se somam por "e", e valem as regras de filtro ativo da fatia 7:
   - o arraste fica desligado e o "Mover para" só troca de coluna;
   - a coluna mostra "3 de 12";
   - um card que deixa de bater segue visível até a busca ou os filtros mudarem.
 
-  A chave do snapshot dos cards visíveis passa a incluir o texto buscado e a resposta do servidor.
+  A chave do snapshot dos cards visíveis passa a incluir o texto buscado, mas não a resposta do servidor: os ids que chegam são somados ao snapshot atual. Assim a resposta, ou o "Tentar de novo", não esconde um card criado com a busca ativa (`reveal`) nem um que deixou de bater.
 
 - Um card criado ou renomeado depois da resposta entra ou sai pelo título na hora; uma descrição editada depois só conta na próxima busca.
 - O `craft` desenha o campo no desktop e no celular e o quadro sem resultado, nos dois temas, antes de qualquer tela.
