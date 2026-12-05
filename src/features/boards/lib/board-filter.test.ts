@@ -30,7 +30,7 @@ function card(
   dueOn: string | null = null,
   completed = false,
 ): FilterableCard {
-  return { id, assigneeId, labelIds, dueOn, completed };
+  return { id, title: "", assigneeId, labelIds, dueOn, completed };
 }
 
 describe("parseBoardFilter", () => {
@@ -97,21 +97,35 @@ describe("activeFilterCount", () => {
 describe("filterKey", () => {
   it("should change with the due filter", () => {
     expect(
-      filterKey({ labelIds: [], assignee: null, due: "overdue" }, TODAY),
-    ).not.toBe(filterKey({ labelIds: [], assignee: null, due: "week" }, TODAY));
+      filterKey({ labelIds: [], assignee: null, due: "overdue" }, TODAY, []),
+    ).not.toBe(
+      filterKey({ labelIds: [], assignee: null, due: "week" }, TODAY, []),
+    );
   });
 
   it("should change with the day only for dated filters", () => {
     const overdue = { labelIds: [], assignee: null, due: "overdue" as const };
-    expect(filterKey(overdue, TODAY)).not.toBe(filterKey(overdue, null));
-    expect(filterKey(NO_FILTER, TODAY)).toBe(filterKey(NO_FILTER, null));
+    expect(filterKey(overdue, TODAY, [])).not.toBe(
+      filterKey(overdue, null, []),
+    );
+    expect(filterKey(NO_FILTER, TODAY, [])).toBe(
+      filterKey(NO_FILTER, null, []),
+    );
   });
 
   it("should ignore label order", () => {
     expect(
-      filterKey({ labelIds: ["ux", "bug"], assignee: null, due: null }, TODAY),
+      filterKey(
+        { labelIds: ["ux", "bug"], assignee: null, due: null },
+        TODAY,
+        [],
+      ),
     ).toBe(
-      filterKey({ labelIds: ["bug", "ux"], assignee: null, due: null }, TODAY),
+      filterKey(
+        { labelIds: ["bug", "ux"], assignee: null, due: null },
+        TODAY,
+        [],
+      ),
     );
   });
 });
@@ -236,30 +250,32 @@ describe("isCardVisible", () => {
     [card("1", null, ["bug"]), card("2", null, ["ux"])],
     filter,
     TODAY,
+    [],
+    [],
   );
 
   it("should keep a card that stopped matching", () => {
-    expect(isCardVisible(card("1", null, []), filter, snapshot, TODAY)).toBe(
-      true,
-    );
+    expect(
+      isCardVisible(card("1", null, []), filter, snapshot, TODAY, []),
+    ).toBe(true);
   });
 
   it("should hide a known card that never matched", () => {
     expect(
-      isCardVisible(card("2", null, ["ux"]), filter, snapshot, TODAY),
+      isCardVisible(card("2", null, ["ux"]), filter, snapshot, TODAY, []),
     ).toBe(false);
   });
 
   it("should show a known card that started matching", () => {
     expect(
-      isCardVisible(card("2", null, ["bug"]), filter, snapshot, TODAY),
+      isCardVisible(card("2", null, ["bug"]), filter, snapshot, TODAY, []),
     ).toBe(true);
   });
 
   it("should hide a new card from someone else that does not match", () => {
-    expect(isCardVisible(card("3", null, []), filter, snapshot, TODAY)).toBe(
-      false,
-    );
+    expect(
+      isCardVisible(card("3", null, []), filter, snapshot, TODAY, []),
+    ).toBe(false);
   });
 
   it("should show a revealed card that does not match", () => {
@@ -269,6 +285,7 @@ describe("isCardVisible", () => {
         filter,
         revealCard(snapshot, "3"),
         TODAY,
+        [],
       ),
     ).toBe(true);
   });
