@@ -30,7 +30,7 @@ describe("filterKey with search words", () => {
   it("should change with the search words", () => {
     const key = filterKey(NO_FILTER, TODAY, ["pix"]);
 
-    expect(key).not.toBe(filterKey(NO_FILTER, TODAY));
+    expect(key).not.toBe(filterKey(NO_FILTER, TODAY, []));
   });
 
   it("should ignore the order of the search words", () => {
@@ -78,6 +78,7 @@ describe("isCardVisible with search words", () => {
     NO_FILTER,
     TODAY,
     words,
+    [],
   );
 
   it("should keep a card whose title stopped matching", () => {
@@ -124,7 +125,7 @@ describe("addFoundCards", () => {
     titled("1", "Erro no checkout", ["bug"]),
     titled("2", "Tela de pagamento", ["ux"]),
   ];
-  const snapshot = takeFilterSnapshot(cards, filter, TODAY, words);
+  const snapshot = takeFilterSnapshot(cards, filter, TODAY, words, []);
 
   it("should show a found card that passes the other filters", () => {
     const found = addFoundCards(snapshot, cards, filter, TODAY, ["1"]);
@@ -148,5 +149,24 @@ describe("addFoundCards", () => {
     const found = addFoundCards(snapshot, cards, filter, TODAY, ["1"]);
 
     expect(found.key).toBe(snapshot.key);
+  });
+});
+
+describe("takeFilterSnapshot with found cards", () => {
+  it("should keep the cards already found by description when the filters change", () => {
+    const cards = [
+      titled("1", "Erro no checkout", ["bug"]),
+      titled("2", "Estorno do Pix", ["ux"]),
+    ];
+
+    const snapshot = takeFilterSnapshot(
+      cards,
+      { labelIds: ["bug"], assignee: null, due: null },
+      TODAY,
+      ["pix"],
+      ["1", "2"],
+    );
+
+    expect([...snapshot.shown]).toEqual(["1"]);
   });
 });

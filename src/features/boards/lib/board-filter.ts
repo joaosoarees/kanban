@@ -149,7 +149,7 @@ export function matchesFilter(
 export function filterKey(
   filter: BoardFilter,
   today: string | null,
-  words: readonly string[] = [],
+  words: readonly string[],
 ) {
   return [
     filter.labelIds.toSorted().join(","),
@@ -164,9 +164,10 @@ export function takeFilterSnapshot(
   cards: readonly FilterableCard[],
   filter: BoardFilter,
   today: string | null,
-  words: readonly string[] = [],
+  words: readonly string[],
+  foundIds: readonly string[],
 ): FilterSnapshot {
-  return {
+  const snapshot = {
     key: filterKey(filter, today, words),
     shown: new Set(
       cards
@@ -174,6 +175,7 @@ export function takeFilterSnapshot(
         .map(({ id }) => id),
     ),
   };
+  return addFoundCards(snapshot, cards, filter, today, foundIds);
 }
 
 export function revealCard(
@@ -205,7 +207,7 @@ export function isCardVisible(
   filter: BoardFilter,
   snapshot: FilterSnapshot,
   today: string | null,
-  words: readonly string[] = [],
+  words: readonly string[],
 ) {
   return (
     snapshot.shown.has(card.id) || matchesFilter(card, filter, today, words)
