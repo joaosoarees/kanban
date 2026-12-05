@@ -38,7 +38,7 @@ export function CardDialogHost({
   onUpdateCard,
 }: CardDialogHostProps) {
   const requestedId = readCardParam(useSearchParams());
-  const isSearching = useBoardSearch().words.length > 0;
+  const isSearching = useBoardSearch().isSearching;
   const canReorder = !isFilterActive(useBoardFilter()) && !isSearching;
   const deletedCard = useRef<DeletedCard | null>(null);
 

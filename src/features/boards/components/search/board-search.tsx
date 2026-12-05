@@ -19,6 +19,7 @@ type BoardSearch = {
   words: readonly string[];
   status: DescriptionSearchStatus;
   foundIds: readonly string[];
+  isSearching: boolean;
   isFieldOpen: boolean;
   focusRequest: number;
   changeText: (text: string) => void;
@@ -42,7 +43,7 @@ export function BoardSearchProvider({
   children,
 }: BoardSearchProviderProps) {
   const [text, setText] = useState("");
-  const [isFieldOpen, setIsFieldOpen] = useState(false);
+  const [isFieldRequested, setIsFieldRequested] = useState(false);
   const [focusRequest, setFocusRequest] = useState(0);
   const { status, foundIds, retry } = useDescriptionSearch(
     workspaceId,
@@ -50,14 +51,16 @@ export function BoardSearchProvider({
     text,
   );
   const words = useMemo(() => boardSearchWords(text), [text]);
+  const isSearching = words.length > 0;
+  const isFieldOpen = isFieldRequested || text !== "";
 
   const openField = useCallback(() => {
-    setIsFieldOpen(true);
+    setIsFieldRequested(true);
     setFocusRequest((count) => count + 1);
   }, []);
 
   const closeField = useCallback(() => {
-    setIsFieldOpen(false);
+    setIsFieldRequested(false);
   }, []);
 
   const retryAndFocus = useCallback(() => {
@@ -67,7 +70,7 @@ export function BoardSearchProvider({
 
   const clear = useCallback(() => {
     setText("");
-    setIsFieldOpen(false);
+    setIsFieldRequested(false);
     setFocusRequest((count) => count + 1);
   }, []);
 
@@ -77,6 +80,7 @@ export function BoardSearchProvider({
       words,
       status,
       foundIds,
+      isSearching,
       isFieldOpen,
       focusRequest,
       changeText: setText,
@@ -90,6 +94,7 @@ export function BoardSearchProvider({
       words,
       status,
       foundIds,
+      isSearching,
       isFieldOpen,
       focusRequest,
       openField,

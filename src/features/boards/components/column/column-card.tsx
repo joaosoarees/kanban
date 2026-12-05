@@ -89,7 +89,7 @@ export function ColumnCard({
   const listRef = useRef<HTMLDivElement>(null);
   const revealAboveCount = useRef<number | null>(null);
   const cardCount = column.cards.length;
-  const isSearching = useBoardSearch().words.length > 0;
+  const isSearching = useBoardSearch().isSearching;
   const filteredCards = cardCount > 0 ? visibleCards : null;
   const cards = filteredCards ?? column.cards;
   const countLabel = cardCountLabel(cardCount, filteredCards?.length ?? null);

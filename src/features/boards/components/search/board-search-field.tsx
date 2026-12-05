@@ -13,8 +13,7 @@ export function BoardSearchField() {
   const inputRef = useRef<HTMLInputElement>(null);
   const openRef = useRef<HTMLButtonElement>(null);
   const handledFocusRequest = useRef(search.focusRequest);
-  const isOpen = search.isFieldOpen || search.text !== "";
-  const isSearching = search.status === "searching";
+  const isSearchingDescriptions = search.status === "searching";
 
   useEffect(() => {
     if (handledFocusRequest.current === search.focusRequest) {
@@ -39,7 +38,7 @@ export function BoardSearchField() {
         onClick={search.openField}
         className={cn(
           "size-11 text-fg-muted sm:size-8 md:hidden",
-          isOpen && "hidden",
+          search.isFieldOpen && "hidden",
         )}
       >
         <Search aria-hidden className="size-4" />
@@ -47,7 +46,7 @@ export function BoardSearchField() {
       <label
         className={cn(
           "relative min-w-0 items-center max-md:flex-1",
-          isOpen ? "flex" : "hidden md:flex",
+          search.isFieldOpen ? "flex" : "hidden md:flex",
         )}
       >
         <span className="sr-only">Buscar cards</span>
@@ -67,7 +66,7 @@ export function BoardSearchField() {
             search.changeText(event.target.value);
           }}
           onKeyDown={(event) => {
-            if (event.key === "Escape" && isOpen) {
+            if (event.key === "Escape" && search.isFieldOpen) {
               event.preventDefault();
               search.clear();
             }
@@ -79,7 +78,7 @@ export function BoardSearchField() {
           }}
           className="h-11 w-full border-border-control bg-card pr-11 pl-9 text-base sm:h-8 sm:pr-9 sm:pl-8 sm:text-sm md:w-48 xl:w-60 dark:bg-card [&::-webkit-search-cancel-button]:appearance-none"
         />
-        {isSearching ? (
+        {isSearchingDescriptions ? (
           <output className="absolute right-0 flex size-11 items-center justify-center text-fg-muted sm:right-0.5 sm:size-7">
             <Loader2
               aria-hidden

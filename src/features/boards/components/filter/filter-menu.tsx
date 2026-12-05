@@ -39,15 +39,13 @@ export function FilterMenu() {
   const filter = useBoardFilter();
   const count = activeFilterCount(filter);
   const search = useBoardSearch();
-  const isSearching = search.words.length > 0;
-  const isFieldOpen = search.isFieldOpen || search.text !== "";
-  const dragHint = dragHintFor(count > 0, isSearching);
+  const dragHint = dragHintFor(count > 0, search.isSearching);
 
   return (
     <div
       className={cn(
         "flex shrink-0 items-center gap-2 max-sm:order-1 sm:ml-auto",
-        isFieldOpen && "max-md:min-w-0 max-md:flex-1",
+        search.isFieldOpen && "max-md:min-w-0 max-md:flex-1",
       )}
     >
       {search.status === "failed" ? (
