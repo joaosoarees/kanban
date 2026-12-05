@@ -71,6 +71,11 @@ export function useDescriptionSearch(
   const query = descriptionQueryOf(text);
   const [attempt, setAttempt] = useState(0);
   const [answer, setAnswer] = useState<SearchAnswer | null>(null);
+  const [answeredQuery, setAnsweredQuery] = useState(query);
+  if (answeredQuery !== query) {
+    setAnsweredQuery(query);
+    setAnswer(null);
+  }
   const url = `/api/workspaces/${workspaceId}/boards/${boardId}/search`;
 
   useEffect(() => {
