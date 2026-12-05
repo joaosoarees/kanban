@@ -443,7 +443,7 @@ Decisões de 05/12. Os filtros da fatia 7 acham cards por etiqueta, responsável
 - Um campo "Buscar cards" na barra do quadro, ao lado do "Filtrar", que procura no título e na descrição dos cards do quadro aberto.
 - A comparação ignora maiúsculas e acentos ("reuniao" acha "Reunião"). O texto é quebrado em palavras, e o card precisa ter todas, em qualquer ordem, no título ou na descrição. O campo aceita até 100 caracteres.
 - O texto fica em `useState`, não na URL: a busca é passageira e não precisa sobreviver a um recarregamento nem ir num link. A regra do CLAUDE.md para buscas que só filtram o que já está na tela cobre os títulos; as descrições somam uma leitura ao servidor, que não muda onde o texto mora. Recarregar a página limpa a busca; `Esc` limpa o campo.
-- **Títulos no cliente:** o quadro já carrega o título de cada card, então os cards cujo título tem todas as palavras aparecem a cada tecla, sem esperar o servidor. A regra fica em `board-filter.ts`, com testes.
+- **Títulos no cliente:** o quadro já carrega o título de cada card, então os cards cujo título tem todas as palavras aparecem a cada tecla, sem esperar o servidor. A regra fica em `board-filter.ts`, com testes. O cliente tira só os acentos que se separam da letra; o `unaccent` do banco também troca letras como ł, ø, ß e æ ("Łódź" vira "lodz"). Fica essa diferença (decisão de 05/12): com 2 caracteres ou mais, a resposta do servidor traz esses cards; com 1 caractere, eles não aparecem pelo título.
 - **Descrições no servidor:** o quadro não carrega as descrições, que têm até 5.000 caracteres cada, e toda action que revalida o quadro mandaria todas de novo. Um `GET /api/workspaces/[workspaceId]/boards/[boardId]/search?q=` devolve só os ids dos cards do quadro que têm todas as palavras no título ou na descrição.
   - Segue as rotas de descrição, comentários e histórico: `getCurrentUser`, `loadActorFor`, 401 sem sessão, 404 sem acesso ou quadro inexistente e `Cache-Control: private, no-store`. O texto passa por um schema Zod (de 2 a 100 caracteres depois do `trim`).
   - Route Handler, não Server Action: é uma leitura, e as actions chamadas do cliente vão uma de cada vez.
@@ -464,7 +464,7 @@ Decisões de 05/12. Os filtros da fatia 7 acham cards por etiqueta, responsável
   - a coluna mostra "3 de 12";
   - um card que deixa de bater segue visível até a busca ou os filtros mudarem.
 
-  A chave do snapshot dos cards visíveis passa a incluir o texto buscado, mas não a resposta do servidor: os ids que chegam são somados ao snapshot atual. Assim a resposta, ou o "Tentar de novo", não esconde um card criado com a busca ativa (`reveal`) nem um que deixou de bater.
+  A chave do snapshot dos cards visíveis passa a incluir o texto buscado, mas não a resposta do servidor: os ids que chegam são somados ao snapshot atual. Assim a resposta, ou o "Tentar de novo", não esconde um card criado com a busca ativa (`reveal`) nem um que deixou de bater. Se os filtros mudam com a mesma busca, o snapshot novo já entra com os ids recebidos, para os cards achados pela descrição não sumirem.
 
 - Um card criado ou renomeado depois da resposta entra ou sai pelo título na hora; uma descrição editada depois só conta na próxima busca.
 - O `craft` desenha o campo no desktop e no celular e o quadro sem resultado, nos dois temas, antes de qualquer tela.
