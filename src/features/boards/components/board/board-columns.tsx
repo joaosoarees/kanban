@@ -17,6 +17,7 @@ import { AddColumn } from "@/features/boards/components/column/add-column";
 import { ColumnCard } from "@/features/boards/components/column/column-card";
 import { ColumnPreview } from "@/features/boards/components/column/column-preview";
 import { useBoardSearch } from "@/features/boards/components/search/board-search";
+import { NoSearchResults } from "@/features/boards/components/search/no-search-results";
 import {
   useBoardColumns,
   type BoardColumn,
@@ -136,6 +137,17 @@ export function BoardColumns({
     (neighborTarget ?? anyTarget ?? emptyActionRef.current)?.focus();
   }, [columns]);
 
+  const visibleByColumn = columns.map(
+    (column) => visibleCards.cardsOf?.(column) ?? null,
+  );
+  const visibleCardCount =
+    visibleCards.cardsOf === null
+      ? null
+      : visibleByColumn.reduce(
+          (total, cards) => total + (cards?.length ?? 0),
+          0,
+        );
+
   const activeColumn =
     activeDrag?.kind === "column"
       ? columns.find(({ id }) => id === activeDrag.id)
@@ -210,48 +222,51 @@ export function BoardColumns({
       onDragEnd={onDragEnd}
       onDragCancel={onDragCancel}
     >
-      <section
-        ref={columnsRef}
-        aria-label="Colunas do quadro"
-        className="relative flex min-h-0 flex-1 snap-x snap-mandatory gap-2.5 overflow-x-auto px-3 pb-3 sm:snap-none sm:gap-3 sm:px-6 sm:pb-4"
-      >
-        <SortableContext
-          items={columns.map(({ id }) => id)}
-          strategy={horizontalListSortingStrategy}
+      <div className="relative flex min-h-0 flex-1 flex-col">
+        <section
+          ref={columnsRef}
+          aria-label="Colunas do quadro"
+          className="relative flex min-h-0 flex-1 snap-x snap-mandatory gap-2.5 overflow-x-auto px-3 pb-3 sm:snap-none sm:gap-3 sm:px-6 sm:pb-4"
         >
-          {columns.map((column, index) => (
-            <ColumnCard
-              key={column.id}
-              workspaceId={workspaceId}
-              boardId={boardId}
-              column={column}
-              visibleCards={visibleCards.cardsOf?.(column) ?? null}
-              onCardCreated={visibleCards.reveal}
-              index={index}
-              total={columns.length}
-              dragKind={activeDrag?.kind ?? null}
-              onMove={move}
-              onDeleted={() => {
-                deletedColumn.current = { id: column.id, index };
-              }}
-            />
-          ))}
-        </SortableContext>
-        <AddColumn
-          workspaceId={workspaceId}
-          boardId={boardId}
-          isOpen={isAdding}
-          onOpenChange={(open) => {
-            refocusEmptyAction.current = !open;
-            setIsAdding(open);
-          }}
-          anchorRef={addAnchorRef}
-          onCreated={() => {
-            revealAboveCount.current = columns.length;
-            setIsAdding(false);
-          }}
-        />
-      </section>
+          <SortableContext
+            items={columns.map(({ id }) => id)}
+            strategy={horizontalListSortingStrategy}
+          >
+            {columns.map((column, index) => (
+              <ColumnCard
+                key={column.id}
+                workspaceId={workspaceId}
+                boardId={boardId}
+                column={column}
+                visibleCards={visibleByColumn[index] ?? null}
+                onCardCreated={visibleCards.reveal}
+                index={index}
+                total={columns.length}
+                dragKind={activeDrag?.kind ?? null}
+                onMove={move}
+                onDeleted={() => {
+                  deletedColumn.current = { id: column.id, index };
+                }}
+              />
+            ))}
+          </SortableContext>
+          <AddColumn
+            workspaceId={workspaceId}
+            boardId={boardId}
+            isOpen={isAdding}
+            onOpenChange={(open) => {
+              refocusEmptyAction.current = !open;
+              setIsAdding(open);
+            }}
+            anchorRef={addAnchorRef}
+            onCreated={() => {
+              revealAboveCount.current = columns.length;
+              setIsAdding(false);
+            }}
+          />
+        </section>
+        <NoSearchResults visibleCardCount={visibleCardCount} />
+      </div>
       <DragOverlay
         dropAnimation={null}
         modifiers={activeColumn ? [horizontalOnly] : []}

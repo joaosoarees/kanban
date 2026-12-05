@@ -248,7 +248,7 @@ export function ColumnCard({
               <p className="h-6 shrink-0 px-2 text-[13px]/6 text-fg-muted">
                 {filteredCards === null
                   ? "Sem cards"
-                  : "Nenhum card com esses filtros."}
+                  : "Nenhum card encontrado."}
               </p>
             ) : (
               cards.map((card) => (
