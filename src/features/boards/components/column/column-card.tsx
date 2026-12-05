@@ -19,7 +19,9 @@ import {
   cardCountLabel,
   COLUMN_SHELL,
   deleteColumnDescription,
+  emptyColumnText,
 } from "@/features/boards/components/column/column-preview";
+import { useBoardSearch } from "@/features/boards/components/search/board-search";
 import type {
   BoardCard,
   BoardColumn,
@@ -87,6 +89,7 @@ export function ColumnCard({
   const listRef = useRef<HTMLDivElement>(null);
   const revealAboveCount = useRef<number | null>(null);
   const cardCount = column.cards.length;
+  const isSearching = useBoardSearch().words.length > 0;
   const filteredCards = cardCount > 0 ? visibleCards : null;
   const cards = filteredCards ?? column.cards;
   const countLabel = cardCountLabel(cardCount, filteredCards?.length ?? null);
@@ -246,9 +249,7 @@ export function ColumnCard({
           >
             {cards.length === 0 ? (
               <p className="h-6 shrink-0 px-2 text-[13px]/6 text-fg-muted">
-                {filteredCards === null
-                  ? "Sem cards"
-                  : "Nenhum card encontrado."}
+                {emptyColumnText(filteredCards !== null, isSearching)}
               </p>
             ) : (
               cards.map((card) => (
