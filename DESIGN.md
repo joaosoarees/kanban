@@ -9,7 +9,7 @@ Kanban por workspaces para times pequenos (2 a 10 pessoas). O time entra num wor
 - Hierarquia: Workspace → Quadro → Coluna → Card (título, descrição, responsável, etiquetas). Papéis fixos: Dono, Admin, Membro.
 - Entrada com e-mail e senha, sem login social. Quem administra convida pelo e-mail, e a pessoa entra depois de aceitar, com ou sem conta.
 - Sem tempo real: o que outras pessoas mudam aparece ao recarregar ou navegar. Mover uma coluna aparece na hora, antes de o servidor confirmar, e um erro desfaz o movimento com uma mensagem clara. Criar, renomear e excluir aparecem quando o servidor confirma.
-- Fora do escopo por enquanto: busca.
+- Busca só dentro de um quadro, no título e na descrição dos cards (fatia 25); busca entre quadros e workspaces fica fora do escopo por enquanto.
 - Princípios: o quadro é o produto, e tudo o mais serve para chegar a ele rápido; simplicidade antes de recurso.
 - Não há logo além da marca de barras, ilustrações, depoimentos nem dados reais: nenhuma tela inventa clientes, números ou depoimentos.
 
@@ -181,6 +181,13 @@ Nunca parecer: painel SaaS genérico, corporativo pesado (Jira/ERP), infantil (n
 - 2026-12-04 — `/account` ganha um quarto bloco, "Excluir a conta", no molde do "Excluir workspace"; o subtítulo da página vira "Nome, senha, e-mail e exclusão da conta.". O diálogo lista "Você é o único dono" (bloqueia, com link para Membros), "Excluídos com a conta" e "Você sai de"; grupo vazio some e a lista rola dentro do diálogo. Confirmar pede a senha atual; com bloqueio não há campo de senha e só resta "Fechar".
 - 2026-12-04 — "Algo mudou nos seus workspaces" aparece no topo do diálogo, com as listas já atualizadas e a senha mantida. Depois de excluir, a página carrega `/sign-in?conta=excluida` como documento novo, com uma faixa neutra "Sua conta foi excluída."; com convite lembrado, só essa faixa aparece, porque o convite era da conta excluída.
 - 2026-12-04 — "Tornar dono…" é o último item do seletor de papel, depois de um separador, e só a pessoa dona o vê. O diálogo pede o nome do workspace, tem título neutro em gênero ("Passar a posse de X para Y?") e o botão "Transferir posse" é da cor da marca, porque nada é apagado.
+- 2026-12-05 — Busca no quadro desenhada no canvas da fatia 25 (https://claude.ai/artifact/JfuumQYQp8TW2kErU16WGp, telas 25.1 a 25.4, desktop e celular, claro e escuro), aprovada.
+- 2026-12-05 — No desktop, o campo "Buscar cards" fica logo antes do "Filtrar", com lupa à esquerda e × para limpar; Esc também limpa. No celular, uma lupa de 44px antes do "Filtrar" abre o campo (44px, texto de 16px, × de 44px) no lugar do nome do quadro, que continua como h1 para leitor de tela; enquanto há texto o campo fica aberto, e o × limpa e devolve o nome.
+- 2026-12-05 — Larguras: abaixo de 768px vale o padrão do celular com a lupa; de 768px a 1280px o campo tem 192px, a frase do arraste some e a falha vai para uma linha abaixo do cabeçalho; a partir de 1280px o campo tem 240px, com a frase do arraste e a falha no lugar dela. Com 240px, frase, "Limpar filtros" e "Filtrar" juntos não cabem ao lado do nome do quadro abaixo de 1280px.
+- 2026-12-05 — Os títulos filtram a cada tecla; a partir de 2 caracteres, a busca nas descrições sai 300 ms depois, e um spinner ocupa o lugar do × enquanto ela não responde, sem mudar o tamanho do campo. Card achado pela descrição aparece como os outros, sem destaque.
+- 2026-12-05 — Falha na busca nas descrições: "Não deu para buscar nas descrições." com "Tentar de novo", e os títulos continuam filtrando.
+- 2026-12-05 — Com busca, o arraste fica desligado: "Limpe a busca para arrastar cards." ou "Limpe a busca e os filtros para arrastar cards.". "Limpar filtros" não mexe na busca, e não há atalho de teclado para abrir o campo.
+- 2026-12-05 — Sem resultado, as colunas ficam com "0 de N" e o vazio do sistema aparece abaixo delas, com "Nenhum card com “…”", a explicação de onde a busca olha e "Limpar busca" (mais "Limpar filtros" quando há filtro); ele só aparece depois da resposta do servidor, para não piscar enquanto as descrições não chegaram.
 
 ## Perguntas abertas
 
