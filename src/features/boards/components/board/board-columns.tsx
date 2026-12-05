@@ -16,6 +16,7 @@ import { CardDialogHost } from "@/features/boards/components/card/card-dialog-ho
 import { AddColumn } from "@/features/boards/components/column/add-column";
 import { ColumnCard } from "@/features/boards/components/column/column-card";
 import { ColumnPreview } from "@/features/boards/components/column/column-preview";
+import { useBoardSearch } from "@/features/boards/components/search/board-search";
 import {
   useBoardColumns,
   type BoardColumn,
@@ -68,7 +69,13 @@ export function BoardColumns({
     onMoveColumn: move,
     onCommitCard: commitCardMove,
   });
-  const visibleCards = useVisibleCards(columns, useBoardFilter());
+  const search = useBoardSearch();
+  const visibleCards = useVisibleCards(
+    columns,
+    useBoardFilter(),
+    search.words,
+    search.foundIds,
+  );
   const [isAdding, setIsAdding] = useState(false);
   const hasLoadedCollapsed = useCollapsedColumns((state) => state.hasLoaded);
   const addAnchorRef = useRef<HTMLDivElement>(null);

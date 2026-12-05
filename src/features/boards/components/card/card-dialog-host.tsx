@@ -6,6 +6,7 @@ import {
   CardDialog,
   type DeletedCard,
 } from "@/features/boards/components/card/card-dialog";
+import { useBoardSearch } from "@/features/boards/components/search/board-search";
 import type {
   BoardColumn,
   CardUpdate,
@@ -37,7 +38,8 @@ export function CardDialogHost({
   onUpdateCard,
 }: CardDialogHostProps) {
   const requestedId = readCardParam(useSearchParams());
-  const canReorder = !isFilterActive(useBoardFilter());
+  const isSearching = useBoardSearch().words.length > 0;
+  const canReorder = !isFilterActive(useBoardFilter()) && !isSearching;
   const deletedCard = useRef<DeletedCard | null>(null);
 
   useEffect(() => {

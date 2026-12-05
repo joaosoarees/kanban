@@ -4,6 +4,7 @@ import { BoardColumns } from "@/features/boards/components/board/board-columns";
 import { BoardMenu } from "@/features/boards/components/board/board-menu";
 import { BoardMetaProvider } from "@/features/boards/components/board/board-meta";
 import { FilterMenu } from "@/features/boards/components/filter/filter-menu";
+import { BoardSearchProvider } from "@/features/boards/components/search/board-search";
 import { requireBoard } from "@/features/boards/server/queries";
 import { getAssignableMembers } from "@/features/members/server/queries";
 import { can } from "@/features/workspaces/lib/permissions";
@@ -38,33 +39,39 @@ export default async function BoardPage({
   return (
     <main className="flex h-[calc(100svh-3.5rem)] min-h-0 flex-col lg:h-svh">
       <BoardMetaProvider labels={board.labels} members={members}>
-        <div className="flex h-14 shrink-0 items-center gap-2 px-3 sm:h-16 sm:px-6">
-          <h1 className="min-w-0 truncate text-lg font-semibold tracking-tight max-sm:flex-1 sm:text-xl">
-            {board.name}
-          </h1>
-          {can(workspace.role, "manageBoards") && (
-            <div className="flex max-sm:order-2">
-              <BoardMenu
-                workspaceId={workspace.id}
-                boardId={board.id}
-                name={board.name}
-                columnCount={columns.length}
-                boardsHref={`/w/${workspace.slug}`}
-              />
-            </div>
-          )}
+        <BoardSearchProvider
+          key={board.id}
+          workspaceId={workspace.id}
+          boardId={board.id}
+        >
+          <div className="flex h-14 shrink-0 items-center gap-2 px-3 sm:h-16 sm:px-6">
+            <h1 className="min-w-0 truncate text-lg font-semibold tracking-tight max-sm:flex-1 sm:text-xl">
+              {board.name}
+            </h1>
+            {can(workspace.role, "manageBoards") && (
+              <div className="flex max-sm:order-2">
+                <BoardMenu
+                  workspaceId={workspace.id}
+                  boardId={board.id}
+                  name={board.name}
+                  columnCount={columns.length}
+                  boardsHref={`/w/${workspace.slug}`}
+                />
+              </div>
+            )}
+            <Suspense fallback={null}>
+              <FilterMenu />
+            </Suspense>
+          </div>
           <Suspense fallback={null}>
-            <FilterMenu />
+            <BoardColumns
+              key={board.id}
+              workspaceId={workspace.id}
+              boardId={board.id}
+              columns={columns}
+            />
           </Suspense>
-        </div>
-        <Suspense fallback={null}>
-          <BoardColumns
-            key={board.id}
-            workspaceId={workspace.id}
-            boardId={board.id}
-            columns={columns}
-          />
-        </Suspense>
+        </BoardSearchProvider>
       </BoardMetaProvider>
     </main>
   );

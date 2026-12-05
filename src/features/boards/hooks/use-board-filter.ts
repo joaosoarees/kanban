@@ -9,6 +9,7 @@ import type {
   BoardColumn,
 } from "@/features/boards/hooks/use-board-columns";
 import {
+  addFoundCards,
   filterKey,
   isCardVisible,
   isFilterActive,
@@ -35,37 +36,38 @@ export function replaceBoardFilter(filter: BoardFilter) {
   window.history.replaceState(null, "", url);
 }
 
-export function useVisibleCards(columns: BoardColumn[], filter: BoardFilter) {
+export function useVisibleCards(
+  columns: BoardColumn[],
+  filter: BoardFilter,
+  words: readonly string[],
+  foundIds: readonly string[],
+) {
   const today = useToday();
+  const cards = columns.flatMap((column) => column.cards);
   const [snapshot, setSnapshot] = useState(() =>
-    takeFilterSnapshot(
-      columns.flatMap(({ cards }) => cards),
-      filter,
-      today,
-      [],
-      [],
-    ),
+    takeFilterSnapshot(cards, filter, today, words, foundIds),
   );
+  const [addedIds, setAddedIds] = useState(foundIds);
   let current = snapshot;
-  if (snapshot.key !== filterKey(filter, today, [])) {
-    current = takeFilterSnapshot(
-      columns.flatMap(({ cards }) => cards),
-      filter,
-      today,
-      [],
-      [],
-    );
+  if (snapshot.key !== filterKey(filter, today, words)) {
+    current = takeFilterSnapshot(cards, filter, today, words, foundIds);
     setSnapshot(current);
+    setAddedIds(foundIds);
+  } else if (addedIds !== foundIds) {
+    current = addFoundCards(snapshot, cards, filter, today, foundIds);
+    setSnapshot(current);
+    setAddedIds(foundIds);
   }
 
   const reveal = (cardId: string) => {
     setSnapshot((latest) => revealCard(latest, cardId));
   };
-  const cardsOf = isFilterActive(filter)
-    ? (column: BoardColumn): BoardCard[] =>
-        column.cards.filter((card) =>
-          isCardVisible(card, filter, current, today, []),
-        )
-    : null;
+  const cardsOf =
+    isFilterActive(filter) || words.length > 0
+      ? (column: BoardColumn): BoardCard[] =>
+          column.cards.filter((card) =>
+            isCardVisible(card, filter, current, today, words),
+          )
+      : null;
   return { cardsOf, reveal };
 }
