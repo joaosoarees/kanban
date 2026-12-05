@@ -464,7 +464,7 @@ Decisões de 05/12. Os filtros da fatia 7 acham cards por etiqueta, responsável
   - a coluna mostra "3 de 12";
   - um card que deixa de bater segue visível até a busca ou os filtros mudarem.
 
-  A chave do snapshot dos cards visíveis passa a incluir o texto buscado, mas não a resposta do servidor: os ids que chegam são somados ao snapshot atual. Assim a resposta, ou o "Tentar de novo", não esconde um card criado com a busca ativa (`reveal`) nem um que deixou de bater.
+  A chave do snapshot dos cards visíveis passa a incluir o texto buscado, mas não a resposta do servidor: os ids que chegam são somados ao snapshot atual. Assim a resposta, ou o "Tentar de novo", não esconde um card criado com a busca ativa (`reveal`) nem um que deixou de bater. Se os filtros mudam com a mesma busca, o snapshot novo já entra com os ids recebidos, para os cards achados pela descrição não sumirem.
 
 - Um card criado ou renomeado depois da resposta entra ou sai pelo título na hora; uma descrição editada depois só conta na próxima busca.
 - O `craft` desenha o campo no desktop e no celular e o quadro sem resultado, nos dois temas, antes de qualquer tela.
