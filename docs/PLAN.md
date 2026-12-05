@@ -436,6 +436,44 @@ Decisões de 04/12. A exclusão da conta esbarrava em ser o único OWNER (fatia 
   6. A release vai para a `main`.
 - Skills: `tenant-role-authorization` (nunca deixar o workspace sem OWNER, reler o papel sob a trava), `postgres-locking-and-isolation` (ordem das travas, deadlock e nova tentativa), `prisma-transactions` (tudo pelo `tx`, bucket e e-mail depois do commit), `postgres-constraints-and-keys` (as ações `on delete` das chaves para `users`), `nextjs-auth-cookies` (apagar o cookie e sair com um documento novo), `mattpocock-skills:grilling`, `craft`.
 
+## Busca no quadro (fatia 25)
+
+Decisões de 05/12. Os filtros da fatia 7 acham cards por etiqueta, responsável e prazo, mas não pelo que está escrito neles.
+
+- Um campo "Buscar cards" na barra do quadro, ao lado do "Filtrar", que procura no título e na descrição dos cards do quadro aberto.
+- A comparação ignora maiúsculas e acentos ("reuniao" acha "Reunião"). O texto é quebrado em palavras, e o card precisa ter todas, em qualquer ordem, no título ou na descrição. O campo aceita até 100 caracteres.
+- O texto fica em `useState`, não na URL, pela regra do CLAUDE.md para buscas que filtram o que já está na tela. Recarregar a página limpa a busca; `Esc` limpa o campo.
+- **Títulos no cliente:** o quadro já carrega o título de cada card, então os cards cujo título tem todas as palavras aparecem a cada tecla, sem esperar o servidor. A regra fica em `board-filter.ts`, com testes.
+- **Descrições no servidor:** o quadro não carrega as descrições, que têm até 5.000 caracteres cada, e toda action que revalida o quadro mandaria todas de novo. Um `GET /api/workspaces/[workspaceId]/boards/[boardId]/search?q=` devolve só os ids dos cards do quadro que têm todas as palavras no título ou na descrição.
+  - Segue as rotas de descrição, comentários e histórico: `getCurrentUser`, `loadActorFor`, 401 sem sessão, 404 sem acesso ou quadro inexistente e `Cache-Control: private, no-store`. O texto passa por um schema Zod (de 2 a 100 caracteres depois do `trim`).
+  - Route Handler, não Server Action: é uma leitura, e as actions chamadas do cliente vão uma de cada vez.
+  - A consulta é um `$queryRaw` com cada palavra como parâmetro ligado, comparada por `LIKE` com `%`, `_` e `\` escapados, sobre `unaccent(lower(...))` do título e da descrição. A migration cria a extensão `unaccent`, que vem na imagem `postgres:18`.
+  - Sem índice novo: a consulta parte do quadro (`columns.board_id`, `cards.column_id`, já indexados) e só lê os cards dele. Antes do PR, um `EXPLAIN ANALYZE` num quadro com 2.000 cards e descrições longas confere o plano e o tempo; acima de 50 ms, volta para decisão.
+- **No cliente:**
+  - A busca no servidor sai 300 ms depois da última tecla e só com 2 caracteres ou mais.
+  - O cleanup do efeito cancela a anterior com `AbortController`, e uma resposta de um texto que já mudou é descartada.
+  - O quadro mostra a união dos títulos que batem no cliente com os ids que vieram do servidor.
+  - Enquanto o servidor não responde, os títulos já aparecem e o campo mostra que ainda procura nas descrições.
+  - Se a busca falhar, os títulos ficam e aparece "Não deu para buscar nas descrições." com "Tentar de novo".
+  - Um 401 ou 404 segue o caminho das outras rotas do card.
+- Busca e filtros se somam por "e", e valem as regras de filtro ativo da fatia 7:
+  - o arraste fica desligado e o "Mover para" só troca de coluna;
+  - a coluna mostra "3 de 12";
+  - um card que deixa de bater segue visível até a busca ou os filtros mudarem.
+
+  A chave do snapshot dos cards visíveis passa a incluir o texto buscado e a resposta do servidor.
+
+- Um card criado ou renomeado depois da resposta entra ou sai pelo título na hora; uma descrição editada depois só conta na próxima busca.
+- O `craft` desenha o campo no desktop e no celular e o quadro sem resultado, nos dois temas, antes de qualquer tela.
+- **Ordem dos PRs na `release/slice-25`:**
+  1. Este plano.
+  2. A rota de busca e a migration do `unaccent`, com o `EXPLAIN` no PR.
+  3. A busca nos títulos em `board-filter.ts`, com testes.
+  4. As telas, depois do `craft` e da aprovação do João.
+  5. A auditoria da release contra as skills.
+  6. A release vai para a `main`.
+- Skills: `nextjs-server-actions` (leitura do cliente vai por Route Handler), `nextjs-route-handlers` (rota em `app/api`, resposta sem cache), `prisma-raw-sql` (parâmetros ligados, sem texto colado na consulta), `postgres-indexes-and-explain` (medir antes de criar índice), `react-effects` (atraso, cancelamento e resposta fora de ordem no cleanup), `craft`.
+
 ## Processo
 
 - Commits pequenos, um assunto por commit.
@@ -468,3 +506,4 @@ Decisões de 04/12. A exclusão da conta esbarrava em ser o único OWNER (fatia 
 22. [x] Anexos no card
 23. [x] Sidebar acima do workspace
 24. [x] Excluir a conta e transferir posse
+25. [ ] Busca no quadro
