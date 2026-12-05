@@ -21,11 +21,11 @@ type BoardSearch = {
   foundIds: readonly string[];
   isFieldOpen: boolean;
   focusRequest: number;
-  changeText(text: string): void;
-  openField(): void;
-  closeField(): void;
-  clear(): void;
-  retry(): void;
+  changeText: (text: string) => void;
+  openField: () => void;
+  closeField: () => void;
+  clear: () => void;
+  retry: () => void;
 };
 
 const BoardSearchContext = createContext<BoardSearch | null>(null);

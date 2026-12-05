@@ -5,6 +5,8 @@ import { BoardMenu } from "@/features/boards/components/board/board-menu";
 import { BoardMetaProvider } from "@/features/boards/components/board/board-meta";
 import { FilterMenu } from "@/features/boards/components/filter/filter-menu";
 import { BoardSearchProvider } from "@/features/boards/components/search/board-search";
+import { BoardTitle } from "@/features/boards/components/search/board-title";
+import { SearchFailure } from "@/features/boards/components/search/search-failure";
 import { requireBoard } from "@/features/boards/server/queries";
 import { getAssignableMembers } from "@/features/members/server/queries";
 import { can } from "@/features/workspaces/lib/permissions";
@@ -45,9 +47,7 @@ export default async function BoardPage({
           boardId={board.id}
         >
           <div className="flex h-14 shrink-0 items-center gap-2 px-3 sm:h-16 sm:px-6">
-            <h1 className="min-w-0 truncate text-lg font-semibold tracking-tight max-sm:flex-1 sm:text-xl">
-              {board.name}
-            </h1>
+            <BoardTitle>{board.name}</BoardTitle>
             {can(workspace.role, "manageBoards") && (
               <div className="flex max-sm:order-2">
                 <BoardMenu
@@ -63,6 +63,7 @@ export default async function BoardPage({
               <FilterMenu />
             </Suspense>
           </div>
+          <SearchFailure className="flex justify-between px-3 pb-2 sm:px-6 xl:hidden" />
           <Suspense fallback={null}>
             <BoardColumns
               key={board.id}
