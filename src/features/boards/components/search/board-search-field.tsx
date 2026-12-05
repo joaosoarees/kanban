@@ -22,7 +22,7 @@ export function BoardSearchField() {
     }
     handledFocusRequest.current = search.focusRequest;
     const openButton = openRef.current;
-    if (openButton?.checkVisibility() === true) {
+    if (openButton !== null && openButton.getClientRects().length > 0) {
       openButton.focus();
     } else {
       inputRef.current?.focus();
