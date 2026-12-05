@@ -6,8 +6,7 @@ import { db } from "@/server/db";
 
 function wordMatches(word: string) {
   return Prisma.sql`
-    unaccent(lower(card.title || ' ' || coalesce(card.description, '')))
-      LIKE '%' || unaccent(lower(${escapeLikePattern(word)})) || '%' ESCAPE '\\'
+    board_card.text LIKE '%' || unaccent(lower(${escapeLikePattern(word)})) || '%' ESCAPE '\\'
   `;
 }
 
@@ -33,14 +32,20 @@ export async function searchBoardCardIds(
   }
 
   const rows = await db.$queryRaw<{ id: string }[]>`
-    SELECT card.id
-    FROM cards card
-    JOIN columns board_column ON board_column.id = card."columnId"
-    WHERE board_column."boardId" = ${board.id}::uuid
-      AND ${Prisma.join(
-        words.map((word) => wordMatches(word)),
-        " AND ",
-      )}
+    WITH board_card AS MATERIALIZED (
+      SELECT
+        card.id,
+        unaccent(lower(card.title || ' ' || coalesce(card.description, ''))) AS text
+      FROM cards card
+      JOIN columns board_column ON board_column.id = card."columnId"
+      WHERE board_column."boardId" = ${board.id}::uuid
+    )
+    SELECT board_card.id
+    FROM board_card
+    WHERE ${Prisma.join(
+      words.map((word) => wordMatches(word)),
+      " AND ",
+    )}
   `;
   return rows.map((row) => row.id);
 }
