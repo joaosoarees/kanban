@@ -30,7 +30,7 @@ function card(
   dueOn: string | null = null,
   completed = false,
 ): FilterableCard {
-  return { id, assigneeId, labelIds, dueOn, completed };
+  return { id, title: "", assigneeId, labelIds, dueOn, completed };
 }
 
 describe("parseBoardFilter", () => {

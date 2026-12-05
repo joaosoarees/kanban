@@ -1,3 +1,4 @@
+import { normalizeSearchText } from "@/features/boards/lib/board-search";
 import { isDueThisWeek, isOverdue } from "@/features/boards/lib/card-due";
 
 export const NO_ASSIGNEE = "none";
@@ -18,6 +19,7 @@ export type BoardFilter = {
 
 export type FilterableCard = {
   id: string;
+  title: string;
   assigneeId: string | null;
   labelIds: string[];
   dueOn: string | null;
@@ -119,10 +121,19 @@ function matchesDue(
     : isDueThisWeek(card, today);
 }
 
+function matchesTitle(card: FilterableCard, words: readonly string[]) {
+  if (words.length === 0) {
+    return true;
+  }
+  const title = normalizeSearchText(card.title);
+  return words.every((word) => title.includes(word));
+}
+
 export function matchesFilter(
   card: FilterableCard,
   filter: BoardFilter,
   today: string | null,
+  words: readonly string[] = [],
 ) {
   const hasLabel =
     filter.labelIds.length === 0 ||
@@ -130,16 +141,22 @@ export function matchesFilter(
   return (
     hasLabel &&
     matchesAssignee(card, filter.assignee) &&
-    matchesDue(card, filter.due, today)
+    matchesDue(card, filter.due, today) &&
+    matchesTitle(card, words)
   );
 }
 
-export function filterKey(filter: BoardFilter, today: string | null) {
+export function filterKey(
+  filter: BoardFilter,
+  today: string | null,
+  words: readonly string[] = [],
+) {
   return [
     filter.labelIds.toSorted().join(","),
     filter.assignee ?? "",
     filter.due ?? "",
     filter.due === null || filter.due === "none" ? "" : (today ?? ""),
+    words.toSorted().join(" "),
   ].join("|");
 }
 
@@ -147,12 +164,13 @@ export function takeFilterSnapshot(
   cards: readonly FilterableCard[],
   filter: BoardFilter,
   today: string | null,
+  words: readonly string[] = [],
 ): FilterSnapshot {
   return {
-    key: filterKey(filter, today),
+    key: filterKey(filter, today, words),
     shown: new Set(
       cards
-        .filter((card) => matchesFilter(card, filter, today))
+        .filter((card) => matchesFilter(card, filter, today, words))
         .map(({ id }) => id),
     ),
   };
@@ -165,11 +183,31 @@ export function revealCard(
   return { key: snapshot.key, shown: new Set(snapshot.shown).add(cardId) };
 }
 
+export function addFoundCards(
+  snapshot: FilterSnapshot,
+  cards: readonly FilterableCard[],
+  filter: BoardFilter,
+  today: string | null,
+  foundIds: readonly string[],
+): FilterSnapshot {
+  const found = new Set(foundIds);
+  const shown = new Set(snapshot.shown);
+  for (const card of cards) {
+    if (found.has(card.id) && matchesFilter(card, filter, today)) {
+      shown.add(card.id);
+    }
+  }
+  return { key: snapshot.key, shown };
+}
+
 export function isCardVisible(
   card: FilterableCard,
   filter: BoardFilter,
   snapshot: FilterSnapshot,
   today: string | null,
+  words: readonly string[] = [],
 ) {
-  return snapshot.shown.has(card.id) || matchesFilter(card, filter, today);
+  return (
+    snapshot.shown.has(card.id) || matchesFilter(card, filter, today, words)
+  );
 }
