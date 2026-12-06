@@ -9,6 +9,11 @@ import {
   PopoverContent,
   PopoverTrigger,
 } from "@/components/ui/popover";
+import {
+  Tooltip,
+  TooltipContent,
+  TooltipTrigger,
+} from "@/components/ui/tooltip";
 import { NotificationPanel } from "@/features/notifications/components/notification-panel";
 import { useNotificationList } from "@/features/notifications/hooks/use-notification-list";
 import { useNotifications } from "@/features/notifications/hooks/use-notifications";
@@ -47,29 +52,49 @@ export function NotificationBell({
     void list.markRead(notificationId);
   }
 
+  const label = bellLabel(unreadCount);
+  const triggerClassName = cn(
+    ICON_BUTTON,
+    "relative",
+    size === "touch" && "size-11 [&>svg]:size-5",
+  );
+  const icon = (
+    <>
+      <Bell aria-hidden />
+      {unreadCount !== null && unreadCount > 0 && (
+        <span
+          aria-hidden
+          className={cn(
+            "absolute min-w-[18px] rounded-full bg-brand px-[5px] text-center text-xs/[18px] font-semibold text-on-color ring-2 ring-card",
+            size === "touch" ? "top-1 right-1" : "top-0 right-0",
+          )}
+        >
+          {unreadCount > MAX_BADGE ? `${MAX_BADGE}+` : unreadCount}
+        </span>
+      )}
+    </>
+  );
+
   return (
     <Popover open={isOpen} onOpenChange={setIsOpen}>
-      <PopoverTrigger
-        aria-label={bellLabel(unreadCount)}
-        className={cn(
-          ICON_BUTTON,
-          "relative",
-          size === "touch" && "size-11 [&>svg]:size-5",
-        )}
-      >
-        <Bell aria-hidden />
-        {unreadCount !== null && unreadCount > 0 && (
-          <span
-            aria-hidden
-            className={cn(
-              "absolute min-w-[18px] rounded-full bg-brand px-[5px] text-center text-xs/[18px] font-semibold text-on-color ring-2 ring-card",
-              size === "touch" ? "top-1 right-1" : "top-0 right-0",
-            )}
+      {side === "right" ? (
+        <Tooltip>
+          <TooltipTrigger
+            render={
+              <PopoverTrigger aria-label={label} className={triggerClassName} />
+            }
           >
-            {unreadCount > MAX_BADGE ? `${MAX_BADGE}+` : unreadCount}
-          </span>
-        )}
-      </PopoverTrigger>
+            {icon}
+          </TooltipTrigger>
+          <TooltipContent side="right" sideOffset={8}>
+            Notificações
+          </TooltipContent>
+        </Tooltip>
+      ) : (
+        <PopoverTrigger aria-label={label} className={triggerClassName}>
+          {icon}
+        </PopoverTrigger>
+      )}
       <PopoverContent
         side={side}
         align={align}
