@@ -36,3 +36,36 @@ export type NotificationEvent = ActorEntry extends infer Entry
     ? Omit<Entry, "actorName">
     : never
   : never;
+
+export const NOTIFICATION_PAGE_SIZE = 30;
+
+export const notificationPageSchema = z.object({
+  before: z.uuid().nullable(),
+});
+
+export type NotificationItem = {
+  id: string;
+  entry: NotificationEntry;
+  dueOn: string | null;
+  read: boolean;
+  createdAt: string;
+  card: { id: string; title: string };
+  board: { id: string; name: string };
+  workspace: { slug: string; name: string };
+};
+
+export type NotificationPage = {
+  notifications: NotificationItem[];
+  nextCursor: string | null;
+};
+
+const notificationData = z.record(z.string(), z.unknown());
+
+export function parseNotification(type: string, data: unknown) {
+  const fields = notificationData.safeParse(data);
+  if (!fields.success) {
+    return null;
+  }
+  const entry = notificationSchema.safeParse({ ...fields.data, type });
+  return entry.success ? entry.data : null;
+}

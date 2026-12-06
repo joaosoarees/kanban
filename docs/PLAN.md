@@ -498,6 +498,7 @@ Decisões de 06/12. Hoje ninguém fica sabendo que virou responsável de um card
   - Um `createMany` com `skipDuplicates` sobre a chave única `(recipientId, cardId, type, dueOn)` faz cada aviso sair uma vez só por data de prazo, mesmo com duas abas consultando juntas. Mudar o prazo gera os avisos da data nova. As outras notificações têm `dueOn` nulo, e no Postgres um nulo nunca colide com outro numa chave única, então elas podem se repetir à vontade.
   - O `today` passa por um schema Zod: uma data válida a no máximo um dia da data UTC do servidor (os fusos vão de −12 a +14). Fora disso a rota devolve 400.
   - Limitação aceita: quem não abre o app não recebe aviso, mas o canal é só o app.
+  - Concluir o card, trocar o responsável ou mudar o prazo marca como lidos os avisos de prazo não lidos daquele card, na mesma transação (decisão de 06/12). Eles continuam na lista.
 - **Entrega por polling:** o contador é consultado a cada 60 s, só com a aba visível, e de novo ao voltar para a aba e ao abrir a lista. Um tempo real (SSE, WebSocket) traria reconexão e proxy no Coolify para ganhar menos de um minuto (skill `choosing-realtime-transport`). Um provider no layout de `(app)` faz o polling uma vez, mesmo com o sino em mais de um lugar da tela.
 - **Rotas e actions:**
   - `GET /api/notifications/unread-count?today=` gera os avisos de prazo e devolve `{ unreadCount }`.

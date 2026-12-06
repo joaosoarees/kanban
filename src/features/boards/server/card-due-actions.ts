@@ -11,7 +11,10 @@ import {
   parseCardRef,
 } from "@/features/boards/server/access";
 import { recordActivity } from "@/features/boards/server/activity";
-import { notify } from "@/features/notifications/server/notify";
+import {
+  notify,
+  settleDueReminders,
+} from "@/features/notifications/server/notify";
 import {
   loadActorAllowedTo,
   revalidateWorkspace,
@@ -70,6 +73,7 @@ export async function setCardDueAction(
       cardId: ref.cardId,
       event: { type: "DUE_CHANGED", ...change },
     });
+    await settleDueReminders(tx, ref.cardId);
     return null;
   });
 
@@ -128,6 +132,7 @@ export async function setCardCompletionAction(
       cardId: ref.cardId,
       event: { type: "COMPLETION_CHANGED", completed },
     });
+    await settleDueReminders(tx, ref.cardId);
     return null;
   });
 

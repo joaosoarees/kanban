@@ -30,3 +30,17 @@ export async function notify(
     },
   });
 }
+
+export async function settleDueReminders(
+  tx: Prisma.TransactionClient,
+  cardId: string,
+) {
+  await tx.notification.updateMany({
+    where: {
+      cardId,
+      type: { in: ["DUE_TOMORROW", "DUE_TODAY"] },
+      readAt: null,
+    },
+    data: { readAt: new Date() },
+  });
+}

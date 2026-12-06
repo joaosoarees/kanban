@@ -21,7 +21,10 @@ import {
   purgeAttachmentsAfterResponse,
 } from "@/features/boards/server/attachments";
 import { recordActivity } from "@/features/boards/server/activity";
-import { notify } from "@/features/notifications/server/notify";
+import {
+  notify,
+  settleDueReminders,
+} from "@/features/notifications/server/notify";
 import {
   loadActorAllowedTo,
   revalidateWorkspace,
@@ -241,6 +244,7 @@ export async function setCardAssigneeAction(
       cardId: ref.cardId,
       event: { type: "ASSIGNED" },
     });
+    await settleDueReminders(tx, ref.cardId);
     return null;
   });
 
