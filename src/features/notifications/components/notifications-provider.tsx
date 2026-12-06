@@ -50,6 +50,7 @@ export type NotificationsContextValue = {
   unreadCount: number | null;
   today: string | null;
   refreshCount: () => void;
+  pauseRefresh: () => () => void;
   adjustUnreadCount: (update: (count: number) => number) => void;
   signOut: () => void;
 };
@@ -64,6 +65,7 @@ export function NotificationsProvider({ children }: { children: ReactNode }) {
   const requestRef = useRef(0);
   const lastRefreshRef = useRef(0);
   const signedOutRef = useRef(false);
+  const pausesRef = useRef(0);
 
   const signOut = useCallback(() => {
     if (signedOutRef.current) {
@@ -74,7 +76,7 @@ export function NotificationsProvider({ children }: { children: ReactNode }) {
   }, [router]);
 
   const refreshCount = useCallback(() => {
-    if (today === null || signedOutRef.current) {
+    if (today === null || signedOutRef.current || pausesRef.current > 0) {
       return;
     }
     requestRef.current += 1;
@@ -95,6 +97,18 @@ export function NotificationsProvider({ children }: { children: ReactNode }) {
     }
     void load(today);
   }, [today, signOut]);
+
+  const pauseRefresh = useCallback(() => {
+    pausesRef.current += 1;
+    requestRef.current += 1;
+    let isPaused = true;
+    return () => {
+      if (isPaused) {
+        isPaused = false;
+        pausesRef.current -= 1;
+      }
+    };
+  }, []);
 
   const adjustUnreadCount = useCallback((update: (count: number) => number) => {
     requestRef.current += 1;
@@ -132,8 +146,22 @@ export function NotificationsProvider({ children }: { children: ReactNode }) {
   }, [refreshCount]);
 
   const value = useMemo(
-    () => ({ unreadCount, today, refreshCount, adjustUnreadCount, signOut }),
-    [unreadCount, today, refreshCount, adjustUnreadCount, signOut],
+    () => ({
+      unreadCount,
+      today,
+      refreshCount,
+      pauseRefresh,
+      adjustUnreadCount,
+      signOut,
+    }),
+    [
+      unreadCount,
+      today,
+      refreshCount,
+      pauseRefresh,
+      adjustUnreadCount,
+      signOut,
+    ],
   );
 
   return <NotificationsContext value={value}>{children}</NotificationsContext>;

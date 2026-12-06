@@ -98,8 +98,13 @@ function withRead(
 }
 
 export function useNotificationList(isOpen: boolean) {
-  const { unreadCount, refreshCount, adjustUnreadCount, signOut } =
-    useNotifications();
+  const {
+    unreadCount,
+    refreshCount,
+    pauseRefresh,
+    adjustUnreadCount,
+    signOut,
+  } = useNotifications();
   const [wasOpen, setWasOpen] = useState(isOpen);
   const [status, setStatus] = useState<ListStatus>(isOpen ? "loading" : "idle");
   const [list, setList] = useState(EMPTY_PAGE);
@@ -181,6 +186,7 @@ export function useNotificationList(isOpen: boolean) {
       if (target === undefined || target.read) {
         return;
       }
+      const resumeRefresh = pauseRefresh();
       setList((current) =>
         withRead(current, (id) => id === notificationId, true),
       );
@@ -189,6 +195,7 @@ export function useNotificationList(isOpen: boolean) {
         async () => markNotificationReadAction(notificationId),
         MARK_FAILED,
       );
+      resumeRefresh();
       if (result.status === "error") {
         refreshCount();
       }
@@ -199,6 +206,7 @@ export function useNotificationList(isOpen: boolean) {
           .filter((notification) => !notification.read)
           .map(({ id }) => id),
       );
+      const resumeRefresh = pauseRefresh();
       setMarkAllFailed(false);
       setList((current) => withRead(current, () => true, true));
       adjustUnreadCount(() => 0);
@@ -206,6 +214,7 @@ export function useNotificationList(isOpen: boolean) {
         markAllNotificationsReadAction,
         MARK_FAILED,
       );
+      resumeRefresh();
       if (result.status === "success") {
         return;
       }
