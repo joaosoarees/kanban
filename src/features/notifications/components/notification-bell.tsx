@@ -14,6 +14,7 @@ import { useNotificationList } from "@/features/notifications/hooks/use-notifica
 import { useNotifications } from "@/features/notifications/hooks/use-notifications";
 
 const MAX_BADGE = 9;
+const TOUCH_EDGE_OFFSET = 12;
 
 function bellLabel(unreadCount: number | null) {
   if (unreadCount === null || unreadCount === 0) {
@@ -72,6 +73,7 @@ export function NotificationBell({
       <PopoverContent
         side={side}
         align={align}
+        alignOffset={size === "touch" ? TOUCH_EDGE_OFFSET : 0}
         sideOffset={side === "right" ? 8 : 6}
         className={cn(
           "max-h-[min(608px,70dvh,var(--available-height))] w-[min(400px,calc(100vw-32px))] gap-0 overflow-hidden p-0",
