@@ -477,6 +477,52 @@ Decisões de 05/12. Os filtros da fatia 7 acham cards por etiqueta, responsável
   6. A release vai para a `main`.
 - Skills: `nextjs-server-actions` (leitura do cliente vai por Route Handler), `nextjs-route-handlers` (rota em `app/api`, resposta sem cache), `prisma-raw-sql` (parâmetros ligados, sem texto colado na consulta), `postgres-indexes-and-explain` (medir antes de criar índice), `react-effects` (atraso, cancelamento e resposta fora de ordem no cleanup), `craft`.
 
+## Notificações (fatia 26)
+
+Decisões de 06/12. Hoje ninguém fica sabendo que virou responsável de um card ou que chegou comentário nele sem abrir o quadro.
+
+- **Só no app:** um sino com o número de não lidas e a lista. Sem e-mail nesta fatia. O sino mostra as notificações de todos os workspaces da pessoa, com o workspace e o quadro em cada item. Clicar num item abre o card (`/w/<slug>/b/<boardId>?card=<cardId>`) e marca o item como lido. "Marcar todas como lidas" limpa o contador.
+- **Quem recebe:** o responsável pelo card, nunca quem fez a mudança. Se o card não tem responsável, ninguém recebe.
+- **O que gera notificação:**
+  - virei responsável (quem me pôs, o card);
+  - comentário de outra pessoa num card de que sou responsável;
+  - outra pessoa moveu meu card de coluna (as mesmas mudanças que o histórico grava: reordenar na mesma coluna fica de fora), concluiu ou reabriu, ou mudou o prazo;
+  - um card meu não concluído vence amanhã, e de novo no dia do prazo.
+- **Ficam de fora:** título, descrição, etiquetas, checklist e anexos, para o sino não virar ruído. Também quem deixa de ser responsável: a pessoa que sai não recebe aviso. Tirar um membro do workspace tira essa pessoa dos cards sem gerar notificação.
+- **Gravação:** um `notify(tx, …)` em `features/notifications/server` grava a notificação na mesma transação da escrita, como o `recordActivity`, e lê o nome de quem fez a mudança pelo `tx`. Entra em `setCardAssigneeAction`, `moveCardAction`, `setCardDueAction` e `setCardCompletionAction`; as três últimas passam a ler também o `assigneeId` do card na leitura que já fazem dentro da transação. O comentário e a notificação dele passam a ser gravados numa transação só. Uma action idempotente que não muda nada não notifica, como não grava evento.
+- **Retrato:** a notificação guarda o nome de quem fez a mudança e o que mudou (colunas de e para, prazo de e para, concluído ou reaberto), numa união discriminada por `type` validada com Zod em `lib/`, como o histórico. O título do card, o quadro e o workspace vêm da consulta, para o link seguir certo depois de renomear. As notificações caem com o card e com a conta de quem recebe; a conta de quem fez a mudança vira `actorId` nulo e o nome fica.
+- **Saiu do workspace:** o `removeMembership` (remover, sair e excluir a conta) apaga, na mesma transação, as notificações dessa pessoa sobre cards daquele workspace. A lista lê só cards de workspaces de que a pessoa é membro, como segunda barreira.
+- **Avisos de prazo, gerados na leitura (sem cron):** o app não tem agendador, e "hoje" depende do fuso de quem vê, que o servidor não guarda (fatia 17). A consulta do contador manda o `today` do navegador (o `localDay` do `useToday`), e o servidor cria, antes de contar, os avisos que faltam dos cards dessa pessoa:
+  - "vence amanhã" quando `dueOn` é amanhã;
+  - "vence hoje" quando `dueOn` é hoje ou já passou, até 7 dias atrás. Prazo vencido há mais tempo não gera aviso, para o primeiro sino depois do deploy não trazer de uma vez todos os atrasados antigos. Se o aviso nasce depois da data, o retrato marca e o item diz "venceu em 12 nov".
+  - Um `createMany` com `skipDuplicates` sobre a chave única `(recipientId, cardId, type, dueOn)` faz cada aviso sair uma vez só por data de prazo, mesmo com duas abas consultando juntas. Mudar o prazo gera os avisos da data nova. As outras notificações têm `dueOn` nulo, e nulos não se repetem na chave única.
+  - O `today` passa por um schema Zod: uma data válida a no máximo um dia da data UTC do servidor (os fusos vão de −12 a +14). Fora disso a rota devolve 400.
+  - Limitação aceita: quem não abre o app não recebe aviso, mas o canal é só o app.
+- **Entrega por polling:** o contador é consultado a cada 60 s, só com a aba visível, e de novo ao voltar para a aba e ao abrir a lista. Um tempo real (SSE, WebSocket) traria reconexão e proxy no Coolify para ganhar menos de um minuto (skill `choosing-realtime-transport`). Um provider no layout de `(app)` faz o polling uma vez, mesmo com o sino em mais de um lugar da tela.
+- **Rotas e actions:**
+  - `GET /api/notifications/unread-count?today=` gera os avisos de prazo e devolve `{ unreadCount }`.
+  - `GET /api/notifications?before=` devolve as 30 mais recentes e "Ver anteriores" busca mais com cursor pelo id (uuid v7), como os comentários.
+  - Seguem as rotas do histórico: `getCurrentUser`, 401 sem sessão e `Cache-Control: private, no-store`. Um 401 para o polling e relê a página com `router.refresh()`.
+  - Marcar uma como lida e marcar todas são Server Actions chamadas por `runAction`, idempotentes, que só tocam as notificações de quem chama.
+- **Índices:** `(recipientId, id)` serve a lista pelo cursor e o contador de não lidas. O PR do schema mede o contador com `EXPLAIN` sobre muitas notificações lidas; se pesar, entra um índice parcial `WHERE "readAt" IS NULL` na migration.
+- **Fica para depois:** e-mail, preferências para desligar tipos, agrupar várias mudanças seguidas no mesmo card e apagar notificações antigas.
+- As telas passam pelo `craft`: o sino (no topo do mobile, no cabeçalho da sidebar e no `AppHeader` do início e da conta), a lista com e sem itens, lida e não lida, cada tipo de notificação, o carregamento e a falha, nos dois temas.
+- **Ordem dos PRs na `release/slice-26`:**
+  1. Este plano.
+  2. O schema, a migration e o `notify` nas actions de responsável, mover, prazo, conclusão e comentário, com a limpeza no `removeMembership`.
+  3. As rotas do contador (com os avisos de prazo) e da lista e as actions de marcar como lida. A regra de quais avisos de prazo faltam fica em `lib/`, com testes.
+  4. As telas, depois do `craft` e da aprovação do João.
+  5. A auditoria da release contra as skills.
+  6. A release vai para a `main`.
+- Skills: `choosing-realtime-transport` (polling basta para "até 1 minuto"), `modeling-entity-relationships` (notificação de um destinatário, ligada ao card), `postgres-constraints-and-keys` (chave única com `dueOn` nulo nas outras), `prisma-write-queries` (`createMany` com `skipDuplicates`), `defining-access-patterns` e `sql-cursor-pagination` (lista e contador), `nextjs-route-handlers` (leituras do cliente), `react-effects` (polling com cleanup e aba visível), `craft`.
+
+```
+Notification (id, recipientId, cardId, actorId?, type, data Json, dueOn? Date, readAt?, createdAt)
+  @@unique([recipientId, cardId, type, dueOn]), @@index([recipientId, id]), @@index([cardId]), @@index([actorId])
+  recipient onDelete: Cascade, card onDelete: Cascade, actor onDelete: SetNull
+NotificationType: ASSIGNED, COMMENTED, CARD_MOVED, DUE_CHANGED, COMPLETION_CHANGED, DUE_TOMORROW, DUE_TODAY
+```
+
 ## Processo
 
 - Commits pequenos, um assunto por commit.
@@ -510,3 +556,4 @@ Decisões de 05/12. Os filtros da fatia 7 acham cards por etiqueta, responsável
 23. [x] Sidebar acima do workspace
 24. [x] Excluir a conta e transferir posse
 25. [x] Busca no quadro
+26. [ ] Notificações
