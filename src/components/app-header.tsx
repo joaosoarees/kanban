@@ -2,6 +2,7 @@ import Link from "next/link";
 import type { ReactNode } from "react";
 import { LogoMark } from "@/components/logo";
 import { UserMenu } from "@/components/user-menu";
+import { NotificationBell } from "@/features/notifications/components/notification-bell";
 import { requireUser } from "@/server/session";
 
 function HeaderFrame({ actions }: { actions?: ReactNode }) {
@@ -31,7 +32,14 @@ export async function AppHeader() {
   const user = await requireUser();
 
   return (
-    <HeaderFrame actions={<UserMenu name={user.name} email={user.email} />} />
+    <HeaderFrame
+      actions={
+        <div className="flex shrink-0 items-center gap-2">
+          <NotificationBell />
+          <UserMenu name={user.name} email={user.email} />
+        </div>
+      }
+    />
   );
 }
 
