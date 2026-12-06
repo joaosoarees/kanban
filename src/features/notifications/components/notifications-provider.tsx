@@ -15,6 +15,7 @@ import { useToday } from "@/features/boards/hooks/use-today";
 
 const POLL_INTERVAL_MS = 60_000;
 const MIN_REFRESH_GAP_MS = 5_000;
+const MAX_MARK_WAIT_MS = 5_000;
 
 const countResponseSchema = z.discriminatedUnion("status", [
   z.object({
@@ -117,7 +118,15 @@ export function NotificationsProvider({ children }: { children: ReactNode }) {
   );
 
   const marksSettled = useCallback(async () => {
-    await Promise.allSettled(pendingMarksRef.current);
+    if (pendingMarksRef.current.size === 0) {
+      return;
+    }
+    let timer = 0;
+    const giveUp = new Promise<void>((resolve) => {
+      timer = window.setTimeout(resolve, MAX_MARK_WAIT_MS);
+    });
+    await Promise.race([Promise.allSettled(pendingMarksRef.current), giveUp]);
+    window.clearTimeout(timer);
   }, []);
 
   const adjustUnreadCount = useCallback((update: (count: number) => number) => {
