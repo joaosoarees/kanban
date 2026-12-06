@@ -48,7 +48,7 @@ export function NotificationRow({
             onOpen(notification.id);
           }
         }}
-        className="group flex gap-3 rounded-lg p-2.5 outline-none hover:bg-muted focus-visible:ring-3 focus-visible:ring-ring/50"
+        className="group flex gap-3 rounded-lg p-2.5 outline-none hover:bg-muted focus-visible:ring-3 focus-visible:ring-ring/50 active:bg-muted-strong"
       >
         <span
           aria-hidden

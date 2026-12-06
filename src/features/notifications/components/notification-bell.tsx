@@ -1,7 +1,7 @@
 "use client";
 
 import { Bell } from "lucide-react";
-import { useState } from "react";
+import { useRef, useState } from "react";
 import { cn } from "cn";
 import { ICON_BUTTON } from "@/components/sidebar/sidebar-links";
 import {
@@ -19,7 +19,27 @@ import { useNotificationList } from "@/features/notifications/hooks/use-notifica
 import { useNotifications } from "@/features/notifications/hooks/use-notifications";
 
 const MAX_BADGE = 9;
-const TOUCH_EDGE_OFFSET = 12;
+const SCREEN_GUTTER = 16;
+
+type PopupPlacement = {
+  side: string;
+  align: string;
+  positioner: { width: number };
+};
+
+function offsetInsideGutter(
+  trigger: HTMLElement | null,
+  { side, align, positioner }: PopupPlacement,
+) {
+  if (trigger === null || side !== "bottom" || align !== "end") {
+    return 0;
+  }
+  const { right } = trigger.getBoundingClientRect();
+  const screenWidth = document.documentElement.clientWidth;
+  const keepsRightGutter = right - screenWidth + SCREEN_GUTTER;
+  const keepsLeftGutter = right - positioner.width - SCREEN_GUTTER;
+  return Math.min(Math.max(0, keepsRightGutter), keepsLeftGutter);
+}
 
 function bellLabel(unreadCount: number | null) {
   if (unreadCount === null || unreadCount === 0) {
@@ -43,6 +63,7 @@ export function NotificationBell({
 }: NotificationBellProps) {
   const { unreadCount, today } = useNotifications();
   const [isOpen, setIsOpen] = useState(false);
+  const triggerRef = useRef<HTMLButtonElement>(null);
   const list = useNotificationList(isOpen);
   const isEmptyState =
     list.status !== "ready" || list.notifications.length === 0;
@@ -81,7 +102,11 @@ export function NotificationBell({
         <Tooltip>
           <TooltipTrigger
             render={
-              <PopoverTrigger aria-label={label} className={triggerClassName} />
+              <PopoverTrigger
+                ref={triggerRef}
+                aria-label={label}
+                className={triggerClassName}
+              />
             }
           >
             {icon}
@@ -91,14 +116,20 @@ export function NotificationBell({
           </TooltipContent>
         </Tooltip>
       ) : (
-        <PopoverTrigger aria-label={label} className={triggerClassName}>
+        <PopoverTrigger
+          ref={triggerRef}
+          aria-label={label}
+          className={triggerClassName}
+        >
           {icon}
         </PopoverTrigger>
       )}
       <PopoverContent
         side={side}
         align={align}
-        alignOffset={size === "touch" ? TOUCH_EDGE_OFFSET : 0}
+        alignOffset={(placement) =>
+          offsetInsideGutter(triggerRef.current, placement)
+        }
         sideOffset={side === "right" ? 8 : 6}
         className={cn(
           "max-h-[min(608px,70dvh,var(--available-height))] w-[min(400px,calc(100vw-32px))] gap-0 overflow-hidden p-0",

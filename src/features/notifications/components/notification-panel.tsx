@@ -1,6 +1,7 @@
 "use client";
 
 import { Bell, CircleAlert, Loader2, RefreshCw } from "lucide-react";
+import { useEffect, useRef, type Ref } from "react";
 import { EmptyState } from "@/components/empty-state";
 import { Button } from "@/components/ui/button";
 import { PopoverTitle } from "@/components/ui/popover";
@@ -54,15 +55,62 @@ function PanelFailure({ onRetry }: { onRetry: () => void }) {
   );
 }
 
-function OlderButton({ list }: { list: NotificationListState }) {
+function useFocusFirstOlder(list: NotificationListState) {
+  const listRef = useRef<HTMLUListElement>(null);
+  const olderButtonRef = useRef<HTMLButtonElement>(null);
+  const firstOlderRef = useRef<number | null>(null);
+  const shown = list.notifications.length;
+  const isLoading = list.older === "loading";
+
+  useEffect(() => {
+    const index = firstOlderRef.current;
+    if (index === null || isLoading) {
+      return;
+    }
+    firstOlderRef.current = null;
+    const rows = listRef.current;
+    const focused = document.activeElement;
+    if (rows === null) {
+      return;
+    }
+    const keptFocus =
+      focused === null ||
+      focused === olderButtonRef.current ||
+      focused.contains(rows);
+    if (keptFocus) {
+      rows.children[index]?.querySelector("a")?.focus();
+    }
+  }, [isLoading]);
+
+  return {
+    listRef,
+    olderButtonRef,
+    loadOlder: () => {
+      firstOlderRef.current = shown;
+      void list.loadOlder();
+    },
+  };
+}
+
+function OlderButton({
+  list,
+  ref,
+  onLoad,
+}: {
+  list: NotificationListState;
+  ref: Ref<HTMLButtonElement>;
+  onLoad: () => void;
+}) {
   const isLoading = list.older === "loading";
   return (
     <li className="flex flex-wrap items-center justify-center gap-2.5 pt-1 pb-2.5">
       <Button
+        ref={ref}
         variant="outline"
         disabled={isLoading}
-        onClick={() => void list.loadOlder()}
-        className="h-11 min-w-[132px] text-[13px] sm:h-8"
+        focusableWhenDisabled
+        onClick={onLoad}
+        className="h-11 min-w-[132px] text-[13px] aria-disabled:pointer-events-none aria-disabled:opacity-50 sm:h-8"
       >
         {isLoading && (
           <Loader2
@@ -92,6 +140,7 @@ type NotificationPanelProps = {
 };
 
 function PanelBody({ list, today, onOpenItem }: NotificationPanelProps) {
+  const { listRef, olderButtonRef, loadOlder } = useFocusFirstOlder(list);
   if (list.status === "idle" || list.status === "loading") {
     return <PanelSkeleton />;
   }
@@ -110,7 +159,10 @@ function PanelBody({ list, today, onOpenItem }: NotificationPanelProps) {
     );
   }
   return (
-    <ul className="flex min-h-0 flex-col gap-0.5 overflow-y-auto overscroll-contain p-1.5">
+    <ul
+      ref={listRef}
+      className="flex min-h-0 flex-col gap-0.5 overflow-y-auto overscroll-contain p-1.5"
+    >
       {list.notifications.map((notification) => (
         <NotificationRow
           key={notification.id}
@@ -119,13 +171,16 @@ function PanelBody({ list, today, onOpenItem }: NotificationPanelProps) {
           onOpen={onOpenItem}
         />
       ))}
-      {list.hasOlder && <OlderButton list={list} />}
+      {list.hasOlder && (
+        <OlderButton list={list} ref={olderButtonRef} onLoad={loadOlder} />
+      )}
     </ul>
   );
 }
 
 export function NotificationPanel(props: NotificationPanelProps) {
   const { list } = props;
+  const cannotMarkAll = list.status !== "ready" || !list.hasUnread;
   return (
     <>
       <div className="flex h-12 shrink-0 items-center justify-between gap-2 border-b border-border pr-2 pl-4">
@@ -134,9 +189,13 @@ export function NotificationPanel(props: NotificationPanelProps) {
         </PopoverTitle>
         <button
           type="button"
-          disabled={list.status !== "ready" || !list.hasUnread}
-          onClick={() => void list.markAllRead()}
-          className="h-8 cursor-pointer rounded-md px-2 text-[13px] font-medium whitespace-nowrap text-brand-fg outline-none focus-visible:ring-3 focus-visible:ring-ring/50 enabled:hover:bg-muted disabled:cursor-default disabled:text-muted-foreground"
+          aria-disabled={cannotMarkAll}
+          onClick={() => {
+            if (!cannotMarkAll) {
+              void list.markAllRead();
+            }
+          }}
+          className="h-8 cursor-pointer rounded-md px-2 text-[13px] font-medium whitespace-nowrap text-brand-fg outline-none not-aria-disabled:hover:bg-muted focus-visible:ring-3 focus-visible:ring-ring/50 not-aria-disabled:active:bg-muted-strong aria-disabled:cursor-default aria-disabled:text-muted-foreground"
         >
           Marcar todas como lidas
         </button>
