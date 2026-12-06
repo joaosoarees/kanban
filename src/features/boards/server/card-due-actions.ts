@@ -11,6 +11,7 @@ import {
   parseCardRef,
 } from "@/features/boards/server/access";
 import { recordActivity } from "@/features/boards/server/activity";
+import { notify } from "@/features/notifications/server/notify";
 import {
   loadActorAllowedTo,
   revalidateWorkspace,
@@ -46,7 +47,7 @@ export async function setCardDueAction(
     }
     const current = await tx.card.findUniqueOrThrow({
       where: { id: ref.cardId },
-      select: { dueOn: true },
+      select: { dueOn: true, assigneeId: true },
     });
     const previousDue = isoDateOf(current.dueOn);
     if (previousDue === dueOn) {
@@ -58,10 +59,16 @@ export async function setCardDueAction(
       data: { dueOn: dueOn === null ? null : new Date(`${dueOn}T00:00:00Z`) },
       select: { id: true },
     });
+    const change = { from: previousDue, to: dueOn };
     await recordActivity(tx, actor.userId, ref.cardId, {
       type: "DUE_CHANGED",
-      from: previousDue,
-      to: dueOn,
+      ...change,
+    });
+    await notify(tx, {
+      actorId: actor.userId,
+      recipientId: current.assigneeId,
+      cardId: ref.cardId,
+      event: { type: "DUE_CHANGED", ...change },
     });
     return null;
   });
@@ -98,7 +105,7 @@ export async function setCardCompletionAction(
     }
     const current = await tx.card.findUniqueOrThrow({
       where: { id: ref.cardId },
-      select: { completedAt: true },
+      select: { completedAt: true, assigneeId: true },
     });
     if ((current.completedAt !== null) === completed) {
       return null;
@@ -114,6 +121,12 @@ export async function setCardCompletionAction(
     await recordActivity(tx, actor.userId, ref.cardId, {
       type: "COMPLETION_CHANGED",
       completed,
+    });
+    await notify(tx, {
+      actorId: actor.userId,
+      recipientId: current.assigneeId,
+      cardId: ref.cardId,
+      event: { type: "COMPLETION_CHANGED", completed },
     });
     return null;
   });

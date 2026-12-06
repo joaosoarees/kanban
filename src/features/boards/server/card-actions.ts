@@ -21,6 +21,7 @@ import {
   purgeAttachmentsAfterResponse,
 } from "@/features/boards/server/attachments";
 import { recordActivity } from "@/features/boards/server/activity";
+import { notify } from "@/features/notifications/server/notify";
 import {
   loadActorAllowedTo,
   revalidateWorkspace,
@@ -233,6 +234,12 @@ export async function setCardAssigneeAction(
       type: "ASSIGNEE_CHANGED",
       from: current.assignee?.name ?? null,
       to: assigneeName,
+    });
+    await notify(tx, {
+      actorId: actor.userId,
+      recipientId: assigneeId,
+      cardId: ref.cardId,
+      event: { type: "ASSIGNED" },
     });
     return null;
   });
