@@ -7,6 +7,7 @@ import {
   CARD_GONE,
   COLUMN_GONE,
   lockBoard,
+  lockCard,
 } from "@/features/boards/server/access";
 import { recordActivity } from "@/features/boards/server/activity";
 import { notify } from "@/features/notifications/server/notify";
@@ -47,6 +48,10 @@ export async function moveCardAction(
     const lockedBoardId = await lockBoard(tx, actor.workspaceId, boardId);
     if (lockedBoardId === null) {
       return BOARD_GONE;
+    }
+    const cardRef = { boardId: lockedBoardId, cardId };
+    if (!(await lockCard(tx, actor.workspaceId, cardRef))) {
+      return CARD_GONE;
     }
 
     const card = await tx.card.findUnique({
