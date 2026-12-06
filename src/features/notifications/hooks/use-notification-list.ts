@@ -101,7 +101,8 @@ export function useNotificationList(isOpen: boolean) {
   const {
     unreadCount,
     refreshCount,
-    pauseRefresh,
+    trackMark,
+    marksSettled,
     adjustUnreadCount,
     signOut,
   } = useNotifications();
@@ -125,6 +126,7 @@ export function useNotificationList(isOpen: boolean) {
   useEffect(() => {
     let ignore = false;
     const load = async () => {
+      await marksSettled();
       await refreshCount();
       const page = await fetchNotificationPage(null);
       if (ignore) {
@@ -146,7 +148,7 @@ export function useNotificationList(isOpen: boolean) {
     return () => {
       ignore = true;
     };
-  }, [isLoading, refreshCount, signOut]);
+  }, [isLoading, marksSettled, refreshCount, signOut]);
 
   const hasUnread =
     (unreadCount ?? 0) > 0 ||
@@ -168,6 +170,7 @@ export function useNotificationList(isOpen: boolean) {
         return;
       }
       setOlder("loading");
+      await marksSettled();
       const page = await fetchNotificationPage(cursor);
       if (page === "signed-out") {
         signOut();
@@ -186,16 +189,16 @@ export function useNotificationList(isOpen: boolean) {
       if (target === undefined || target.read) {
         return;
       }
-      const resumeRefresh = pauseRefresh();
       setList((current) =>
         withRead(current, (id) => id === notificationId, true),
       );
       adjustUnreadCount((count) => count - 1);
-      const result = await runAction(
-        async () => markNotificationReadAction(notificationId),
-        MARK_FAILED,
+      const result = await trackMark(async () =>
+        runAction(
+          async () => markNotificationReadAction(notificationId),
+          MARK_FAILED,
+        ),
       );
-      resumeRefresh();
       if (result.status === "error") {
         void refreshCount();
       }
@@ -206,15 +209,12 @@ export function useNotificationList(isOpen: boolean) {
           .filter((notification) => !notification.read)
           .map(({ id }) => id),
       );
-      const resumeRefresh = pauseRefresh();
       setMarkAllFailed(false);
       setList((current) => withRead(current, () => true, true));
       adjustUnreadCount(() => 0);
-      const result = await runAction(
-        markAllNotificationsReadAction,
-        MARK_FAILED,
+      const result = await trackMark(async () =>
+        runAction(markAllNotificationsReadAction, MARK_FAILED),
       );
-      resumeRefresh();
       if (result.status === "success") {
         return;
       }

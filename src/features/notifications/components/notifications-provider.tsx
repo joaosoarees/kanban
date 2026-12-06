@@ -50,7 +50,8 @@ export type NotificationsContextValue = {
   unreadCount: number | null;
   today: string | null;
   refreshCount: () => Promise<void>;
-  pauseRefresh: () => () => void;
+  trackMark: <T>(mark: () => Promise<T>) => Promise<T>;
+  marksSettled: () => Promise<void>;
   adjustUnreadCount: (update: (count: number) => number) => void;
   signOut: () => void;
 };
@@ -65,7 +66,7 @@ export function NotificationsProvider({ children }: { children: ReactNode }) {
   const requestRef = useRef(0);
   const lastRefreshRef = useRef(0);
   const signedOutRef = useRef(false);
-  const pausesRef = useRef(0);
+  const pendingMarksRef = useRef(new Set<Promise<unknown>>());
 
   const signOut = useCallback(() => {
     if (signedOutRef.current) {
@@ -76,7 +77,11 @@ export function NotificationsProvider({ children }: { children: ReactNode }) {
   }, [router]);
 
   const refreshCount = useCallback(async () => {
-    if (today === null || signedOutRef.current || pausesRef.current > 0) {
+    if (
+      today === null ||
+      signedOutRef.current ||
+      pendingMarksRef.current.size > 0
+    ) {
       return;
     }
     requestRef.current += 1;
@@ -98,16 +103,21 @@ export function NotificationsProvider({ children }: { children: ReactNode }) {
     await load(today);
   }, [today, signOut]);
 
-  const pauseRefresh = useCallback(() => {
-    pausesRef.current += 1;
-    requestRef.current += 1;
-    let isPaused = true;
-    return () => {
-      if (isPaused) {
-        isPaused = false;
-        pausesRef.current -= 1;
-      }
-    };
+  const trackMark = useCallback(
+    async <T,>(mark: () => Promise<T>): Promise<T> => {
+      requestRef.current += 1;
+      const pending = pendingMarksRef.current;
+      const tracked = mark().finally(() => {
+        pending.delete(tracked);
+      });
+      pending.add(tracked);
+      return tracked;
+    },
+    [],
+  );
+
+  const marksSettled = useCallback(async () => {
+    await Promise.allSettled(pendingMarksRef.current);
   }, []);
 
   const adjustUnreadCount = useCallback((update: (count: number) => number) => {
@@ -150,7 +160,8 @@ export function NotificationsProvider({ children }: { children: ReactNode }) {
       unreadCount,
       today,
       refreshCount,
-      pauseRefresh,
+      trackMark,
+      marksSettled,
       adjustUnreadCount,
       signOut,
     }),
@@ -158,7 +169,8 @@ export function NotificationsProvider({ children }: { children: ReactNode }) {
       unreadCount,
       today,
       refreshCount,
-      pauseRefresh,
+      trackMark,
+      marksSettled,
       adjustUnreadCount,
       signOut,
     ],
