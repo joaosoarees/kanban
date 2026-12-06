@@ -110,7 +110,7 @@ function OlderButton({
         disabled={isLoading}
         focusableWhenDisabled
         onClick={onLoad}
-        className="h-11 min-w-[132px] text-[13px] aria-disabled:cursor-not-allowed aria-disabled:opacity-50 sm:h-8"
+        className="h-11 min-w-[132px] text-[13px] aria-disabled:pointer-events-none aria-disabled:opacity-50 sm:h-8"
       >
         {isLoading && (
           <Loader2
