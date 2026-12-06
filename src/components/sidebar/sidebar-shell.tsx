@@ -20,6 +20,7 @@ import {
 } from "@/components/sidebar/sidebar-panel";
 import { SidebarRail } from "@/components/sidebar/sidebar-rail";
 import { ToggleButton } from "@/components/sidebar/sidebar-toggle";
+import { NotificationBell } from "@/features/notifications/components/notification-bell";
 import { Skeleton } from "@/components/ui/skeleton";
 import { TooltipProvider } from "@/components/ui/tooltip";
 import { useSidebar } from "@/stores/sidebar";
@@ -201,11 +202,14 @@ export function SidebarShell({ user, workspaces, boards }: SidebarShellProps) {
             data={data}
             boards={frameBoards}
             headerAction={
-              <ToggleButton
-                collapsed={false}
-                onToggle={toggleKeepingFocus}
-                takeFocus={focusToggle}
-              />
+              <div className="flex shrink-0 items-center gap-1">
+                <NotificationBell align="start" />
+                <ToggleButton
+                  collapsed={false}
+                  onToggle={toggleKeepingFocus}
+                  takeFocus={focusToggle}
+                />
+              </div>
             }
           />
         )}

@@ -21,3 +21,7 @@ export function replaceCardUrl(cardId: string | null) {
 export function readCardParam(params: URLSearchParams) {
   return params.get(CARD_PARAM);
 }
+
+export function cardHref(boardPath: string, cardId: string) {
+  return `${boardPath}?${new URLSearchParams({ [CARD_PARAM]: cardId }).toString()}`;
+}
