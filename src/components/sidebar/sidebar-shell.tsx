@@ -247,11 +247,14 @@ export function SidebarSkeleton() {
           {collapsed ? (
             <div
               aria-hidden
-              className="flex flex-col items-center gap-3 py-3.5"
+              className="flex flex-col items-center gap-1.5 py-3.5"
             >
               <LogoMark />
-              <Skeleton className="mt-2.5 size-9 rounded-lg bg-muted-strong" />
-              <Skeleton className="size-7 rounded-md bg-muted-strong" />
+              <div className="mt-2.5 flex flex-col items-center gap-1.5">
+                <Skeleton className="size-9 rounded-lg bg-muted-strong" />
+                <Skeleton className="size-9 rounded-lg bg-muted-strong" />
+              </div>
+              <Skeleton className="my-1.5 size-9 rounded-lg bg-muted-strong" />
               <Skeleton className="size-9 rounded-lg bg-muted-strong" />
               <Skeleton className="size-9 rounded-lg bg-muted-strong" />
             </div>
