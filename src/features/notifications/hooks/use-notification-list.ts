@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import * as z from "zod";
 import {
   notificationSchema,
@@ -111,6 +111,7 @@ export function useNotificationList(isOpen: boolean) {
   const [list, setList] = useState(EMPTY_PAGE);
   const [older, setOlder] = useState<OlderStatus>("idle");
   const [markAllFailed, setMarkAllFailed] = useState(false);
+  const openingRef = useRef(0);
 
   if (isOpen !== wasOpen) {
     setWasOpen(isOpen);
@@ -122,6 +123,12 @@ export function useNotificationList(isOpen: boolean) {
   }
 
   const isLoading = status === "loading";
+
+  useEffect(() => {
+    if (isOpen) {
+      openingRef.current += 1;
+    }
+  }, [isOpen]);
 
   useEffect(() => {
     let ignore = false;
@@ -170,8 +177,12 @@ export function useNotificationList(isOpen: boolean) {
         return;
       }
       setOlder("loading");
+      const opening = openingRef.current;
       await marksSettled();
       const page = await fetchNotificationPage(cursor);
+      if (opening !== openingRef.current) {
+        return;
+      }
       if (page === "signed-out") {
         signOut();
       }
