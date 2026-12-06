@@ -5,6 +5,7 @@ import { commentSchema } from "@/features/boards/lib/comment-schemas";
 import {
   CARD_GONE,
   COMMENT_GONE,
+  lockCard,
   parseCardRef,
 } from "@/features/boards/server/access";
 import {
@@ -60,16 +61,16 @@ export async function createCommentAction(
 
   try {
     const comment = await transact(async (tx) => {
-      const card = await tx.card.findUnique({
-        where: cardScope(ref, actor.workspaceId),
-        select: { id: true, assigneeId: true },
-      });
-      if (!card) {
+      if (!(await lockCard(tx, actor.workspaceId, ref))) {
         return null;
       }
+      const card = await tx.card.findUniqueOrThrow({
+        where: { id: ref.cardId },
+        select: { assigneeId: true },
+      });
       const created = await tx.comment.create({
         data: {
-          cardId: card.id,
+          cardId: ref.cardId,
           authorId: actor.userId,
           body: parsed.data.body,
         },
@@ -78,7 +79,7 @@ export async function createCommentAction(
       await notify(tx, {
         actorId: actor.userId,
         recipientId: card.assigneeId,
-        cardId: card.id,
+        cardId: ref.cardId,
         event: { type: "COMMENTED" },
       });
       return created;
