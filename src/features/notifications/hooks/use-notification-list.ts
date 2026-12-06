@@ -125,6 +125,7 @@ export function useNotificationList(isOpen: boolean) {
   useEffect(() => {
     let ignore = false;
     const load = async () => {
+      await refreshCount();
       const page = await fetchNotificationPage(null);
       if (ignore) {
         return;
@@ -140,7 +141,6 @@ export function useNotificationList(isOpen: boolean) {
       setStatus("ready");
     };
     if (isLoading) {
-      refreshCount();
       void load();
     }
     return () => {
@@ -197,7 +197,7 @@ export function useNotificationList(isOpen: boolean) {
       );
       resumeRefresh();
       if (result.status === "error") {
-        refreshCount();
+        void refreshCount();
       }
     },
     markAllRead: async () => {
@@ -220,7 +220,7 @@ export function useNotificationList(isOpen: boolean) {
       }
       setList((current) => withRead(current, (id) => unreadIds.has(id), false));
       setMarkAllFailed(true);
-      refreshCount();
+      void refreshCount();
     },
   };
 }

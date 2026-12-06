@@ -49,7 +49,7 @@ async function fetchUnreadCount(
 export type NotificationsContextValue = {
   unreadCount: number | null;
   today: string | null;
-  refreshCount: () => void;
+  refreshCount: () => Promise<void>;
   pauseRefresh: () => () => void;
   adjustUnreadCount: (update: (count: number) => number) => void;
   signOut: () => void;
@@ -75,7 +75,7 @@ export function NotificationsProvider({ children }: { children: ReactNode }) {
     router.refresh();
   }, [router]);
 
-  const refreshCount = useCallback(() => {
+  const refreshCount = useCallback(async () => {
     if (today === null || signedOutRef.current || pausesRef.current > 0) {
       return;
     }
@@ -95,7 +95,7 @@ export function NotificationsProvider({ children }: { children: ReactNode }) {
         setUnreadCount(result);
       }
     }
-    void load(today);
+    await load(today);
   }, [today, signOut]);
 
   const pauseRefresh = useCallback(() => {
@@ -121,11 +121,11 @@ export function NotificationsProvider({ children }: { children: ReactNode }) {
     signedOutRef.current = false;
     const isVisible = () => document.visibilityState === "visible";
     if (isVisible()) {
-      refreshCount();
+      void refreshCount();
     }
     const interval = window.setInterval(() => {
       if (isVisible()) {
-        refreshCount();
+        void refreshCount();
       }
     }, POLL_INTERVAL_MS);
     const refreshOnReturn = () => {
@@ -133,7 +133,7 @@ export function NotificationsProvider({ children }: { children: ReactNode }) {
         isVisible() &&
         Date.now() - lastRefreshRef.current >= MIN_REFRESH_GAP_MS
       ) {
-        refreshCount();
+        void refreshCount();
       }
     };
     document.addEventListener("visibilitychange", refreshOnReturn);
