@@ -504,7 +504,7 @@ Decisões de 06/12. Hoje ninguém fica sabendo que virou responsável de um card
   - `GET /api/notifications?before=` devolve as 30 mais recentes e "Ver anteriores" busca mais com cursor pelo id (uuid v7), como os comentários.
   - Seguem as rotas do histórico: `getCurrentUser`, 401 sem sessão e `Cache-Control: private, no-store`. Um 401 para o polling e relê a página com `router.refresh()`.
   - Marcar uma como lida e marcar todas são Server Actions chamadas por `runAction`, idempotentes, que só tocam as notificações de quem chama.
-- **Índices:** `(recipientId, id)` serve a lista pelo cursor e o contador de não lidas. O PR do schema mede o contador com `EXPLAIN` sobre muitas notificações lidas; se pesar, entra um índice parcial `WHERE "readAt" IS NULL` na migration.
+- **Índices:** `(recipientId, id)` serve a lista pelo cursor. O contador de não lidas usa um índice parcial em `recipientId` com `WHERE "readAt" IS NULL`: medido com `EXPLAIN` sobre 60 mil notificações lidas e 12 não lidas, sem ele o contador lia 11.872 páginas (4,9 ms); com ele, 28 páginas (0,06 ms). O schema declara o índice como `@@index([recipientId])` e a migration acrescenta o `WHERE`, como o `attachments_pendingUntil_idx`.
 - **Fica para depois:** e-mail, preferências para desligar tipos, agrupar várias mudanças seguidas no mesmo card e apagar notificações antigas.
 - As telas passam pelo `craft`: o sino (no topo do mobile, no cabeçalho da sidebar e no `AppHeader` do início e da conta), a lista com e sem itens, lida e não lida, cada tipo de notificação, o carregamento e a falha, nos dois temas.
 - **Ordem dos PRs na `release/slice-26`:**
