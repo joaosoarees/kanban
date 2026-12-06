@@ -104,6 +104,7 @@ export function NotificationsProvider({ children }: { children: ReactNode }) {
   }, []);
 
   useEffect(() => {
+    signedOutRef.current = false;
     const isVisible = () => document.visibilityState === "visible";
     if (isVisible()) {
       refreshCount();
