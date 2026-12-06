@@ -27,6 +27,9 @@ model User {
   activities    CardActivity[]
   attachments   Attachment[]
 
+  receivedNotifications Notification[] @relation("NotificationRecipient")
+  causedNotifications   Notification[] @relation("NotificationActor")
+
   @@map("users")
 }
 
@@ -159,6 +162,7 @@ model Card {
   checklistItems ChecklistItem[]
   activities     CardActivity[]
   attachments    Attachment[]
+  notifications  Notification[]
 
   @@unique([columnId, position])
   @@index([assigneeId])
@@ -287,4 +291,37 @@ model Attachment {
   @@index([uploaderId])
   @@index([pendingUntil])
   @@map("attachments")
+}
+
+enum NotificationType {
+  ASSIGNED
+  COMMENTED
+  CARD_MOVED
+  DUE_CHANGED
+  COMPLETION_CHANGED
+  DUE_TOMORROW
+  DUE_TODAY
+}
+
+model Notification {
+  id          String           @id @default(dbgenerated("uuidv7()")) @db.Uuid
+  recipientId String           @db.Uuid
+  cardId      String           @db.Uuid
+  actorId     String?          @db.Uuid
+  type        NotificationType
+  data        Json
+  dueOn       DateTime?        @db.Date
+  readAt      DateTime?        @db.Timestamptz(3)
+  createdAt   DateTime         @default(now()) @db.Timestamptz(3)
+
+  recipient User  @relation("NotificationRecipient", fields: [recipientId], references: [id], onDelete: Cascade)
+  card      Card  @relation(fields: [cardId], references: [id], onDelete: Cascade)
+  actor     User? @relation("NotificationActor", fields: [actorId], references: [id], onDelete: SetNull)
+
+  @@unique([recipientId, cardId, type, dueOn])
+  @@index([recipientId, id])
+  @@index([recipientId])
+  @@index([cardId])
+  @@index([actorId])
+  @@map("notifications")
 }

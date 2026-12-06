@@ -16,6 +16,7 @@ import {
   useIsCurrentPath,
 } from "@/components/sidebar/sidebar-paths";
 import { ToggleButton } from "@/components/sidebar/sidebar-toggle";
+import { NotificationBell } from "@/features/notifications/components/notification-bell";
 import {
   Popover,
   PopoverContent,
@@ -165,8 +166,9 @@ export function SidebarRail({
       >
         <LogoMark />
       </Link>
-      <div className="mt-2.5">
+      <div className="mt-2.5 flex flex-col items-center gap-1.5">
         <ToggleButton collapsed onToggle={onToggle} takeFocus={focusToggle} />
+        <NotificationBell side="right" align="start" />
       </div>
       <div className="my-1.5">
         <WorkspaceSwitcher

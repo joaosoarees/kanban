@@ -7,8 +7,10 @@ import {
   CARD_GONE,
   COLUMN_GONE,
   lockBoard,
+  lockCard,
 } from "@/features/boards/server/access";
 import { recordActivity } from "@/features/boards/server/activity";
+import { notify } from "@/features/notifications/server/notify";
 import {
   loadActorAllowedTo,
   revalidateWorkspace,
@@ -47,10 +49,18 @@ export async function moveCardAction(
     if (lockedBoardId === null) {
       return BOARD_GONE;
     }
+    const cardRef = { boardId: lockedBoardId, cardId };
+    if (!(await lockCard(tx, actor.workspaceId, cardRef))) {
+      return CARD_GONE;
+    }
 
     const card = await tx.card.findUnique({
       where: { id: cardId, column: { boardId: lockedBoardId } },
-      select: { columnId: true, column: { select: { name: true } } },
+      select: {
+        columnId: true,
+        assigneeId: true,
+        column: { select: { name: true } },
+      },
     });
     if (!card) {
       return CARD_GONE;
@@ -81,10 +91,16 @@ export async function moveCardAction(
       data: { columnId: column.id, position },
     });
     if (card.columnId !== column.id) {
+      const move = { from: card.column.name, to: column.name };
       await recordActivity(tx, actor.userId, cardId, {
         type: "CARD_MOVED",
-        from: card.column.name,
-        to: column.name,
+        ...move,
+      });
+      await notify(tx, {
+        actorId: actor.userId,
+        recipientId: card.assigneeId,
+        cardId,
+        event: { type: "CARD_MOVED", ...move },
       });
     }
     return null;

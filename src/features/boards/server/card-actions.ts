@@ -22,6 +22,10 @@ import {
 } from "@/features/boards/server/attachments";
 import { recordActivity } from "@/features/boards/server/activity";
 import {
+  notify,
+  settleDueReminders,
+} from "@/features/notifications/server/notify";
+import {
   loadActorAllowedTo,
   revalidateWorkspace,
 } from "@/features/workspaces/server/access";
@@ -234,6 +238,13 @@ export async function setCardAssigneeAction(
       from: current.assignee?.name ?? null,
       to: assigneeName,
     });
+    await notify(tx, {
+      actorId: actor.userId,
+      recipientId: assigneeId,
+      cardId: ref.cardId,
+      event: { type: "ASSIGNED" },
+    });
+    await settleDueReminders(tx, ref.cardId);
     return null;
   });
 

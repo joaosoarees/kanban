@@ -1,5 +1,6 @@
 import "server-only";
 import { recordActivities } from "@/features/boards/server/activity";
+import { deleteWorkspaceNotifications } from "@/features/notifications/server/workspace-cleanup";
 import type { Prisma, Role } from "@/generated/prisma/client";
 import type { ActionError } from "@/lib/action-result";
 
@@ -44,5 +45,6 @@ export async function removeMembership(
     );
   }
   await tx.invite.deleteMany({ where: { workspaceId, invitedById: userId } });
+  await deleteWorkspaceNotifications(tx, userId, workspaceId);
   return null;
 }

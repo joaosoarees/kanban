@@ -8,6 +8,7 @@ import { DESKTOP_QUERY, ICON_BUTTON } from "@/components/sidebar/sidebar-links";
 import type { SidebarData } from "@/components/sidebar/sidebar-panel";
 import { sidebarPaths } from "@/components/sidebar/sidebar-paths";
 import { Skeleton } from "@/components/ui/skeleton";
+import { NotificationBell } from "@/features/notifications/components/notification-bell";
 import { WorkspaceTile } from "@/features/workspaces/components/workspace-tile";
 import { cn } from "@/lib/utils";
 
@@ -42,7 +43,7 @@ export function MobileBar({
   };
 
   return (
-    <div className="flex h-14 shrink-0 items-center gap-1.5 border-b bg-card pr-3 pl-1 lg:hidden">
+    <div className="flex h-14 shrink-0 items-center gap-1.5 border-b bg-card pr-1 pl-1 lg:hidden">
       <DialogPrimitive.Root
         open={open}
         onOpenChange={onOpenChange}
@@ -96,6 +97,9 @@ export function MobileBar({
           <span className="truncate">{workspace.name}</span>
         </Link>
       )}
+      <div className="ml-auto shrink-0">
+        <NotificationBell size="touch" />
+      </div>
     </div>
   );
 }

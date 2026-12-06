@@ -5,6 +5,7 @@ import { commentSchema } from "@/features/boards/lib/comment-schemas";
 import {
   CARD_GONE,
   COMMENT_GONE,
+  lockCard,
   parseCardRef,
 } from "@/features/boards/server/access";
 import {
@@ -12,6 +13,7 @@ import {
   type CardComment,
 } from "@/features/boards/lib/card-comment";
 import { COMMENT_SELECT } from "@/features/boards/server/comment-queries";
+import { notify } from "@/features/notifications/server/notify";
 import {
   loadActorAllowedTo,
   recheckActor,
@@ -24,7 +26,6 @@ import {
 } from "@/lib/action-result";
 import { db } from "@/server/db";
 import { transact } from "@/server/transaction";
-import { isForeignKeyViolation } from "@/server/prisma-errors";
 
 function cardScope(
   ref: { boardId: string; cardId: string },
@@ -57,27 +58,35 @@ export async function createCommentAction(
     return invalidFields(parsed.error);
   }
 
-  const card = await db.card.findUnique({
-    where: cardScope(ref, actor.workspaceId),
-    select: { id: true },
-  });
-  if (!card) {
-    return CARD_GONE;
-  }
-
-  try {
-    const comment = await db.comment.create({
-      data: { cardId: card.id, authorId: actor.userId, body: parsed.data.body },
+  const comment = await transact(async (tx) => {
+    if (!(await lockCard(tx, actor.workspaceId, ref))) {
+      return null;
+    }
+    const card = await tx.card.findUniqueOrThrow({
+      where: { id: ref.cardId },
+      select: { assigneeId: true },
+    });
+    const created = await tx.comment.create({
+      data: {
+        cardId: ref.cardId,
+        authorId: actor.userId,
+        body: parsed.data.body,
+      },
       select: COMMENT_SELECT,
     });
-    revalidateWorkspace(actor.slug);
-    return { status: "success", data: toCardComment(actor, comment) };
-  } catch (error) {
-    if (isForeignKeyViolation(error, "comments_cardId_fkey")) {
-      return CARD_GONE;
-    }
-    throw error;
+    await notify(tx, {
+      actorId: actor.userId,
+      recipientId: card.assigneeId,
+      cardId: ref.cardId,
+      event: { type: "COMMENTED" },
+    });
+    return created;
+  });
+  if (!comment) {
+    return CARD_GONE;
   }
+  revalidateWorkspace(actor.slug);
+  return { status: "success", data: toCardComment(actor, comment) };
 }
 
 export async function editCommentAction(
