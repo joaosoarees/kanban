@@ -195,7 +195,7 @@ export function NotificationPanel(props: NotificationPanelProps) {
               void list.markAllRead();
             }
           }}
-          className="h-8 cursor-pointer rounded-md px-2 text-[13px] font-medium whitespace-nowrap text-brand-fg outline-none not-aria-disabled:hover:bg-muted focus-visible:ring-3 focus-visible:ring-ring/50 aria-disabled:cursor-default aria-disabled:text-muted-foreground"
+          className="h-8 cursor-pointer rounded-md px-2 text-[13px] font-medium whitespace-nowrap text-brand-fg outline-none not-aria-disabled:hover:bg-muted focus-visible:ring-3 focus-visible:ring-ring/50 not-aria-disabled:active:bg-muted-strong aria-disabled:cursor-default aria-disabled:text-muted-foreground"
         >
           Marcar todas como lidas
         </button>
