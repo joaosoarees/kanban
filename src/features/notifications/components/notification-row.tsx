@@ -37,8 +37,16 @@ export function NotificationRow({
     <li>
       <Link
         href={href}
-        onClick={() => {
-          onOpen(notification.id);
+        onClick={(event) => {
+          const opensElsewhere =
+            event.metaKey ||
+            event.ctrlKey ||
+            event.shiftKey ||
+            event.altKey ||
+            event.button !== 0;
+          if (!opensElsewhere) {
+            onOpen(notification.id);
+          }
         }}
         className="group flex gap-3 rounded-lg p-2.5 outline-none hover:bg-muted focus-visible:ring-3 focus-visible:ring-ring/50"
       >
