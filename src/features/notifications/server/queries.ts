@@ -10,12 +10,9 @@ import {
   parseNotification,
   type NotificationPage,
 } from "@/features/notifications/lib/notification";
+import type { Prisma } from "@/generated/prisma/client";
 import { db } from "@/server/db";
-import { isForeignKeyViolation } from "@/server/prisma-errors";
-
-function utcDate(day: string) {
-  return new Date(`${day}T00:00:00Z`);
-}
+import { transact } from "@/server/transaction";
 
 export function visibleTo(userId: string) {
   return {
@@ -26,46 +23,41 @@ export function visibleTo(userId: string) {
   };
 }
 
-async function createDueReminders(userId: string, today: string) {
-  const cards = await db.card.findMany({
-    where: {
-      assigneeId: userId,
-      completedAt: null,
-      dueOn: {
-        gte: utcDate(addDays(today, -OVERDUE_REMINDER_DAYS)),
-        lte: utcDate(addDays(today, 1)),
-      },
-    },
-    select: { id: true, dueOn: true },
-  });
+async function createDueReminders(
+  tx: Prisma.TransactionClient,
+  userId: string,
+  today: string,
+) {
+  const cards = await tx.$queryRaw<{ id: string; dueOn: Date }[]>`
+    SELECT id, "dueOn" AS "dueOn"
+    FROM cards
+    WHERE "assigneeId" = ${userId}::uuid
+      AND "completedAt" IS NULL
+      AND "dueOn" BETWEEN ${addDays(today, -OVERDUE_REMINDER_DAYS)}::date
+        AND ${addDays(today, 1)}::date
+    ORDER BY id
+    FOR SHARE
+  `;
 
   const reminders = cards.flatMap(({ id, dueOn }) => {
     const day = isoDateOf(dueOn);
     const reminder = day === null ? null : dueReminderFor(day, today);
-    if (reminder === null || dueOn === null) {
+    if (reminder === null) {
       return [];
     }
     const { type, ...data } = reminder;
     return [{ recipientId: userId, cardId: id, type, dueOn, data }];
   });
-  if (reminders.length === 0) {
-    return;
-  }
-
-  try {
-    await db.notification.createMany({
+  if (reminders.length > 0) {
+    await tx.notification.createMany({
       data: reminders,
       skipDuplicates: true,
     });
-  } catch (error) {
-    if (!isForeignKeyViolation(error, "notifications_cardId_fkey")) {
-      throw error;
-    }
   }
 }
 
 export async function countUnreadNotifications(userId: string, today: string) {
-  await createDueReminders(userId, today);
+  await transact(async (tx) => createDueReminders(tx, userId, today));
   return db.notification.count({
     where: { ...visibleTo(userId), readAt: null },
   });
