@@ -17,7 +17,7 @@ function utcDate(day: string) {
   return new Date(`${day}T00:00:00Z`);
 }
 
-function visibleTo(userId: string) {
+export function visibleTo(userId: string) {
   return {
     recipientId: userId,
     card: {
