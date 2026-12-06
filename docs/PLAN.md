@@ -507,6 +507,15 @@ Decisões de 06/12. Hoje ninguém fica sabendo que virou responsável de um card
   - Marcar uma como lida e marcar todas são Server Actions chamadas por `runAction`, idempotentes, que só tocam as notificações de quem chama.
 - **Índices:** `(recipientId, id)` serve a lista pelo cursor. O contador de não lidas usa um índice parcial em `recipientId` com `WHERE "readAt" IS NULL`: medido com `EXPLAIN` sobre 60 mil notificações lidas e 12 não lidas, sem ele o contador lia 11.872 páginas (4,9 ms); com ele, 28 páginas (0,06 ms). O schema declara o índice como `@@index([recipientId])` e a migration acrescenta o `WHERE`, como o `attachments_pendingUntil_idx`.
 - **Fica para depois:** e-mail, preferências para desligar tipos, agrupar várias mudanças seguidas no mesmo card e apagar notificações antigas.
+- **Decisões das revisões e da auditoria (06/12), aceitas como estão:**
+  - Ao abrir, a lista espera a contagem, para os avisos de prazo do dia já entrarem nela; uma contagem lenta segura o esqueleto um pouco mais.
+  - A espera pelas marcações em andamento desiste depois de 5 s. Se uma marcação travar mais que isso, a lista pode abrir com o item ainda não lido e o sino já descontado, até o próximo poll corrigir.
+  - Clicar num item que outra aba já marcou como lido tira mais um do sino, que fica abaixo do real até o próximo poll ou foco.
+  - Depois de um 401 o polling para, e volta ao entrar de novo: o `router.refresh()` leva a `/sign-in`, e o login recarrega o documento e recria o provider. Não foi visto no navegador, porque um gerenciador de senhas travou a aba em `/sign-in`.
+  - O `GET` da contagem cria os avisos de prazo de quem chama, mesmo a skill `nextjs-protecting-route-handlers` pedindo que um `GET` não mude nada. Um link de outro site só consegue criar os avisos do próprio usuário, até um dia antes.
+  - As duas rotas repetem o 401 e o `no-store` da rota do histórico em vez de ganhar um wrapper de autenticação, pela regra de não criar camadas sem necessidade.
+  - O `notify` lê o nome de quem fez a mudança pelo `tx`, mesmo que o `recordActivity` já tenha lido na mesma action.
+  - O sino do `AppHeader` tem 36px no celular; os 44px valem para a faixa do celular.
 - As telas passam pelo `craft`: o sino (no topo do mobile, no cabeçalho da sidebar e no `AppHeader` do início e da conta), a lista com e sem itens, lida e não lida, cada tipo de notificação, o carregamento e a falha, nos dois temas.
 - **Ordem dos PRs na `release/slice-26`:**
   1. Este plano.
@@ -557,4 +566,4 @@ NotificationType: ASSIGNED, COMMENTED, CARD_MOVED, DUE_CHANGED, COMPLETION_CHANG
 23. [x] Sidebar acima do workspace
 24. [x] Excluir a conta e transferir posse
 25. [x] Busca no quadro
-26. [ ] Notificações
+26. [x] Notificações
