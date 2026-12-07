@@ -57,9 +57,12 @@ async function createDueReminders(
   }
 }
 
-async function deleteExpiredNotifications(userId: string) {
+async function deleteExpiredNotifications(
+  tx: Prisma.TransactionClient,
+  userId: string,
+) {
   const cutoffs = notificationRetentionCutoffs(new Date());
-  await db.notification.deleteMany({
+  await tx.notification.deleteMany({
     where: {
       recipientId: userId,
       createdAt: { lt: cutoffs.read },
@@ -69,7 +72,7 @@ async function deleteExpiredNotifications(userId: string) {
 }
 
 export async function countUnreadNotifications(userId: string, today: string) {
-  await deleteExpiredNotifications(userId);
+  await transact(async (tx) => deleteExpiredNotifications(tx, userId));
   await transact(async (tx) => createDueReminders(tx, userId, today));
   return db.notification.count({
     where: { ...visibleTo(userId), readAt: null },
