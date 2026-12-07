@@ -544,7 +544,8 @@ Decisões de 07/12. As notificações não somem nunca, e um convite vencido fic
   - Um aviso de prazo apagado não volta: o "vence amanhã" nasce um dia antes do prazo, e os outros no dia do prazo ou depois, então todo aviso com 30 dias tem o prazo vencido há pelo menos 29, fora da janela de 7 dias que cria avisos.
   - O contador roda a cada 60 s por pessoa, então o `DELETE` também. Medido com `EXPLAIN`, sem índice novo: com 2160 notificações por pessoa ele usa o índice que começa por `recipientId` e lê 5167 páginas em 2,2 ms; um `(recipientId, createdAt)` leria 1450 em 0,76 ms, ganho que não paga a escrita a mais em toda notificação, já que o próprio corte limita as linhas por pessoa.
 - **Convites:** um convite vencido some 30 dias depois de vencer, a regra que já existe (`EXPIRED_INVITE_RETENTION_MS` e `expiredInviteCutoff`). Até lá a lista mostra "Venceu em 20/11" para reenviar.
-  - O corte passa a rodar também no `getPendingInvites`, antes de ler a lista do workspace, além de no `inviteMember`.
+  - O corte passa a rodar também no `getPendingInvites`, antes de ler a lista do workspace, além de no `inviteMember`. Ele passa pelo `transact`, para ser refeito num deadlock com o corte do `inviteMember`.
+  - Exceção à regra do `recheckActor` (decisão do João): a lista só roda para quem pode convidar, mas o corte não relê o papel nem trava o workspace. Ele só apaga o que venceu há mais de 30 dias, e o resultado é o mesmo seja quem for que o dispare.
   - Conflito com a skill `nextjs-server-data-fetching`, que pede leitura sem efeito colateral num Server Component: com `cacheComponents` a parte sem cache pode renderizar duas vezes. Fica assim pela decisão de limpar na leitura: o `DELETE` é idempotente, e a segunda passada não apaga nada a mais.
   - Aceitar um convite apagado mostra o mesmo "Este convite não vale mais" de um vencido.
 - **A tela não muda:** a fatia não passa pelo `craft`.
