@@ -7,6 +7,7 @@ import {
 } from "@/features/notifications/lib/due-reminders";
 import {
   NOTIFICATION_PAGE_SIZE,
+  notificationRetentionCutoffs,
   parseNotification,
   type NotificationPage,
 } from "@/features/notifications/lib/notification";
@@ -56,7 +57,22 @@ async function createDueReminders(
   }
 }
 
+async function deleteExpiredNotifications(
+  tx: Prisma.TransactionClient,
+  userId: string,
+) {
+  const cutoffs = notificationRetentionCutoffs(new Date());
+  await tx.notification.deleteMany({
+    where: {
+      recipientId: userId,
+      createdAt: { lt: cutoffs.read },
+      OR: [{ readAt: { not: null } }, { createdAt: { lt: cutoffs.unread } }],
+    },
+  });
+}
+
 export async function countUnreadNotifications(userId: string, today: string) {
+  await transact(async (tx) => deleteExpiredNotifications(tx, userId));
   await transact(async (tx) => createDueReminders(tx, userId, today));
   return db.notification.count({
     where: { ...visibleTo(userId), readAt: null },

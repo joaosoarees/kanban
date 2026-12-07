@@ -8,8 +8,10 @@ import {
   compareAssignableMembers,
   compareMembers,
 } from "@/features/members/lib/member-order";
+import { deleteExpiredInvites } from "@/features/members/server/invites";
 import type { Role } from "@/generated/prisma/client";
 import { db } from "@/server/db";
+import { transact } from "@/server/transaction";
 
 export type WorkspaceMember = {
   userId: string;
@@ -87,6 +89,9 @@ export async function getPendingInvites(
   workspaceId: string,
 ): Promise<PendingInvite[]> {
   await connection();
+  await transact(async (tx) =>
+    deleteExpiredInvites(tx, workspaceId, new Date()),
+  );
   const invites = await db.invite.findMany({
     where: { workspaceId },
     select: {

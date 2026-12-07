@@ -28,6 +28,16 @@ type InviteDelivery = {
 
 export type InviteSent = { email: string; delivered: boolean };
 
+export async function deleteExpiredInvites(
+  tx: Prisma.TransactionClient,
+  workspaceId: string,
+  now: Date,
+) {
+  await tx.invite.deleteMany({
+    where: { workspaceId, expiresAt: { lt: expiredInviteCutoff(now) } },
+  });
+}
+
 const PENDING_INVITE_GONE: ActionError = {
   status: "error",
   message: "Esse convite não existe mais.",
@@ -133,12 +143,7 @@ export async function inviteMember(
       return denied;
     }
 
-    await tx.invite.deleteMany({
-      where: {
-        workspaceId: actor.workspaceId,
-        expiresAt: { lt: expiredInviteCutoff(now) },
-      },
-    });
+    await deleteExpiredInvites(tx, actor.workspaceId, now);
 
     const member = await tx.membership.findFirst({
       where: { workspaceId: actor.workspaceId, user: { email } },
