@@ -533,6 +533,29 @@ Notification (id, recipientId, cardId, actorId?, type, data Json, dueOn? Date, r
 NotificationType: ASSIGNED, COMMENTED, CARD_MOVED, DUE_CHANGED, COMPLETION_CHANGED, DUE_TOMORROW, DUE_TODAY
 ```
 
+## Limpeza de antigos (fatia 27)
+
+Decisões de 07/12. As notificações não somem nunca, e um convite vencido fica na lista de pendentes até alguém convidar de novo naquele workspace (fatias 15 e 26, "fica para depois").
+
+- **Na leitura, sem job (decisão do João):** o app já tem um timer de hora em hora, o da limpeza de anexos em `src/instrumentation.ts`, com trava consultiva. A limpeza desta fatia não usa ele: cada leitura apaga o que venceu de quem lê, como os avisos de prazo nascem na leitura. Limitação aceita: dados de quem nunca mais volta ficam na tabela.
+- **Notificações:** a lida some 30 dias depois de criada, e a não lida, 90 dias depois, para o sino não ficar em "9+" por avisos velhos. As duas idades contam do `createdAt`.
+  - O corte roda no `countUnreadNotifications`, na mesma transação dos avisos de prazo e antes da contagem, só sobre as notificações de quem consulta. Assim o número do sino e a lista concordam.
+  - Um aviso de prazo apagado não volta: o "vence amanhã" nasce um dia antes do prazo, e os outros no dia do prazo ou depois, então todo aviso com 30 dias tem o prazo vencido há pelo menos 29, fora da janela de 7 dias que cria avisos.
+  - O contador roda a cada 60 s por pessoa, então o `DELETE` também. Ele é medido com `EXPLAIN` sobre muitas notificações antes de escolher o índice: o `(recipientId, id)` com o id uuid v7, que já cresce com o tempo, ou um `(recipientId, createdAt)` novo.
+- **Convites:** um convite vencido some 30 dias depois de vencer, a regra que já existe (`EXPIRED_INVITE_RETENTION_MS` e `expiredInviteCutoff`). Até lá a lista mostra "Venceu em 20/11" para reenviar.
+  - O corte passa a rodar também no `getPendingInvites`, antes de ler a lista do workspace, além de no `inviteMember`.
+  - Conflito com a skill `nextjs-server-data-fetching`, que pede leitura sem efeito colateral num Server Component: com `cacheComponents` a parte sem cache pode renderizar duas vezes. Fica assim pela decisão de limpar na leitura: o `DELETE` é idempotente, e a segunda passada não apaga nada a mais.
+  - Aceitar um convite apagado mostra o mesmo "Este convite não vale mais" de um vencido.
+- **A tela não muda:** a fatia não passa pelo `craft`.
+- **Fica para depois:** os registros do limite de 20 envios por dia (`invite_sends`) continuam sendo apagados só no próximo envio de quem convidou, no máximo 20 por pessoa; histórico e comentários de cards não têm prazo.
+- **Ordem dos PRs na `release/slice-27`:**
+  1. Este plano.
+  2. O corte das notificações no `countUnreadNotifications`, com a medição do índice.
+  3. O corte dos convites no `getPendingInvites`.
+  4. A auditoria da release contra as skills.
+  5. A release vai para a `main`.
+- Skills: `postgres-indexes-and-explain` (medir o `DELETE` do contador antes de criar índice), `prisma-write-queries` (`deleteMany` com o corte sempre definido, porque um filtro `undefined` apaga tudo), `postgres-locking-and-isolation` (cada corte é um comando só, e marcar como lida uma notificação já apagada só altera zero linhas), `nextjs-server-data-fetching` (o conflito acima).
+
 ## Processo
 
 - Commits pequenos, um assunto por commit.
@@ -567,3 +590,4 @@ NotificationType: ASSIGNED, COMMENTED, CARD_MOVED, DUE_CHANGED, COMPLETION_CHANG
 24. [x] Excluir a conta e transferir posse
 25. [x] Busca no quadro
 26. [x] Notificações
+27. [ ] Limpeza de antigos
