@@ -548,6 +548,7 @@ Decisões de 07/12. As notificações não somem nunca, e um convite vencido fic
   - Exceção à regra do `recheckActor` (decisão do João): a lista só roda para quem pode convidar, mas o corte não relê o papel nem trava o workspace. Ele só apaga o que venceu há mais de 30 dias, e o resultado é o mesmo seja quem for que o dispare.
   - Conflito com a skill `nextjs-server-data-fetching`, que pede leitura sem efeito colateral num Server Component: com `cacheComponents` a parte sem cache pode renderizar duas vezes. Fica assim pela decisão de limpar na leitura: o `DELETE` é idempotente, e a segunda passada não apaga nada a mais.
   - Aceitar um convite apagado mostra o mesmo "Este convite não vale mais" de um vencido.
+- **Deadlock raro aceito (decisão do João, auditoria da release):** os dois cortes apagam várias linhas que o "Marcar todas como lidas" e o `removeMembership` também travam, talvez em outra ordem. Só o lado do corte passa pelo `transact` e é refeito. Se o Postgres abortar a action, ela falha uma vez e mostra o erro no lugar. Não foi confirmado com `psql`: as linhas velhas somem no primeiro corte, e os dois comandos levam milissegundos.
 - **A tela não muda:** a fatia não passa pelo `craft`.
 - **Fica para depois:** os registros do limite de 20 envios por dia (`invite_sends`) continuam sendo apagados só no próximo envio de quem convidou, no máximo 20 por pessoa; histórico e comentários de cards não têm prazo.
 - **Ordem dos PRs na `release/slice-27`:**
