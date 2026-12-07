@@ -39,6 +39,17 @@ export type NotificationEvent = ActorEntry extends infer Entry
 
 export const NOTIFICATION_PAGE_SIZE = 30;
 
+const DAY_MS = 24 * 60 * 60 * 1000;
+const READ_RETENTION_DAYS = 30;
+const UNREAD_RETENTION_DAYS = 90;
+
+export function notificationRetentionCutoffs(now: Date) {
+  return {
+    read: new Date(now.getTime() - READ_RETENTION_DAYS * DAY_MS),
+    unread: new Date(now.getTime() - UNREAD_RETENTION_DAYS * DAY_MS),
+  };
+}
+
 export const notificationPageSchema = z.object({
   before: z.uuid().nullable(),
 });
