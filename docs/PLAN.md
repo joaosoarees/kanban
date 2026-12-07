@@ -593,4 +593,4 @@ Decisões de 07/12. As notificações não somem nunca, e um convite vencido fic
 24. [x] Excluir a conta e transferir posse
 25. [x] Busca no quadro
 26. [x] Notificações
-27. [ ] Limpeza de antigos
+27. [x] Limpeza de antigos
