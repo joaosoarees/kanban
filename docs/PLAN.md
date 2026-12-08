@@ -575,7 +575,9 @@ Decisões de 08/12. Hoje toda notificação da fatia 26 chega, sem como desligar
   - O `notify` lê pelo `tx` se quem recebe desligou o grupo daquele tipo, e nesse caso não grava nada.
   - O `createDueReminders` não cria avisos de prazo para quem desligou "Avisos de prazo". Religar volta a criar, no poll seguinte, os avisos que faltam dentro da janela de 7 dias, como no primeiro sino depois do deploy da fatia 26.
 - **Tela (decisão do João):** um bloco "Notificações" na página da conta, depois do e-mail, com um switch por grupo, e um link para ele no topo da lista do sino (`/account#notificacoes`).
-  - Cada switch chama uma Server Action por `runAction` (ação de um clique). Ela é idempotente e só toca as linhas de quem chama: desligar grava a linha com `createMany` e `skipDuplicates`, ligar apaga com `deleteMany`. Uma falha mostra o erro no lugar e o switch volta ao estado salvo.
+  - As seções da conta chegam por streaming, dentro de um `<Suspense>`. O `id="notificacoes"` fica num elemento que já vem no primeiro HTML, fora de qualquer `Suspense`, para o navegador achar o alvo do hash ao abrir a página. O PR das telas confere no navegador que o link do sino rola até o bloco.
+  - O subtítulo da página passa a citar as notificações.
+  - Cada switch chama uma Server Action por `runAction` (ação de um clique). Ela lê a sessão com `getCurrentUser` (sem sessão, devolve o erro de sempre), valida o grupo com um `z.enum` dos quatro, é idempotente e só toca as linhas de quem chama: desligar grava a linha com `createMany` e `skipDuplicates`, ligar apaga com `deleteMany`. Uma falha mostra o erro no lugar e o switch volta ao estado salvo.
   - Duas abas mudando o mesmo grupo ficam com a última escrita.
 - As telas passam pelo `craft`: o bloco com tudo ligado e com grupos desligados, salvando, a falha, o carregamento e o link no sino, nos dois temas.
 - **Ordem dos PRs na `release/slice-28`:**
