@@ -11,6 +11,7 @@ import {
   parseNotification,
   type NotificationPage,
 } from "@/features/notifications/lib/notification";
+import { isTopicMuted } from "@/features/notifications/server/notify";
 import type { Prisma } from "@/generated/prisma/client";
 import { db } from "@/server/db";
 import { transact } from "@/server/transaction";
@@ -29,6 +30,9 @@ async function createDueReminders(
   userId: string,
   today: string,
 ) {
+  if (await isTopicMuted(tx, userId, "DUE_REMINDERS")) {
+    return;
+  }
   const cards = await tx.$queryRaw<{ id: string; dueOn: Date }[]>`
     SELECT id, "dueOn" AS "dueOn"
     FROM cards
