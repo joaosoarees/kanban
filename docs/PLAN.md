@@ -631,4 +631,4 @@ NotificationMute (userId, topic)
 25. [x] Busca no quadro
 26. [x] Notificações
 27. [x] Limpeza de antigos
-28. [ ] Desligar tipos de notificação
+28. [x] Desligar tipos de notificação
