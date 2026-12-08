@@ -1,7 +1,12 @@
 import type { Metadata } from "next";
 import { Suspense } from "react";
 import { AccountSections } from "@/features/account/components/account-sections";
-import { AccountSkeleton } from "@/features/account/components/account-skeleton";
+import {
+  AccountSkeleton,
+  DeleteAccountSkeleton,
+} from "@/features/account/components/account-skeleton";
+import { DeleteAccountSection } from "@/features/account/components/delete-account";
+import { NotificationSettings } from "@/features/notifications/components/notification-settings";
 
 export const metadata: Metadata = { title: "Sua conta" };
 
@@ -13,11 +18,15 @@ export default function AccountPage() {
           Sua conta
         </h1>
         <p className="text-sm text-muted-foreground">
-          Nome, senha, e-mail e exclusão da conta.
+          Nome, senha, e-mail, notificações e exclusão da conta.
         </p>
       </div>
       <Suspense fallback={<AccountSkeleton />}>
         <AccountSections />
+      </Suspense>
+      <NotificationSettings />
+      <Suspense fallback={<DeleteAccountSkeleton />}>
+        <DeleteAccountSection />
       </Suspense>
     </main>
   );
