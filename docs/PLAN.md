@@ -574,6 +574,7 @@ Decisões de 08/12. Hoje toda notificação da fatia 26 chega, sem como desligar
 - **Ao desligar, só as novas param (decisão do João):** as que já estão no sino continuam na lista e no contador, e somem pela limpeza da fatia 27.
   - O `notify` lê pelo `tx` se quem recebe desligou o grupo daquele tipo, e nesse caso não grava nada.
   - O `createDueReminders` não cria avisos de prazo para quem desligou "Avisos de prazo". Religar volta a criar, no poll seguinte, os avisos que faltam dentro da janela de 7 dias, como no primeiro sino depois do deploy da fatia 26.
+  - Corrida aceita (decisão do João): o `notify` lê a preferência sem travar a linha. Se a pessoa desliga o grupo enquanto uma action de outra pessoa está entre essa leitura e o commit, essa uma notificação ainda chega. Travar a preferência em toda action de card não paga uma notificação a mais durante o clique.
 - **Tela (decisão do João):** um bloco "Notificações" na página da conta, depois do e-mail, com um switch por grupo, e um link para ele no topo da lista do sino (`/account#notificacoes`).
   - As seções da conta chegam por streaming, dentro de um `<Suspense>`. O `id="notificacoes"` fica num elemento que já vem no primeiro HTML, fora de qualquer `Suspense`, para o navegador achar o alvo do hash ao abrir a página. O PR das telas confere no navegador que o link do sino rola até o bloco.
   - O subtítulo da página passa a citar as notificações.
