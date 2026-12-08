@@ -24,7 +24,7 @@ Nunca parecer: painel SaaS genérico, corporativo pesado (Jira/ERP), infantil (n
 
 ## Marca
 
-- Fonte do design system: `src/app/globals.css` (tokens), `src/components/ui/` (11 componentes shadcn base-nova sobre Base UI) e `src/components/` (22 componentes do app). O guia no canvas https://claude.ai/artifact/QQ4ykQjWJGbJjWLeDCeWu4 espelha o código (registro em `design-sync.json`).
+- Fonte do design system: `src/app/globals.css` (tokens), `src/components/ui/` (11 componentes shadcn base-nova sobre Base UI) e `src/components/` (22 componentes do app). O guia no canvas https://claude.ai/artifact/A6TYM6WYKng2cUs8xQVBqZ espelha o código (registro em `design-sync.json`).
 - Nome: Kanbanary. Logo: marca de barras indigo em `src/components/logo.tsx`.
 - Cor principal: indigo `#4f46e5` (`--brand`), com `--brand-strong` `#4338ca` no hover e `--brand-deep` `#3730a3`. Neutros zinc. Destrutivo `#dc2626`.
 - Cores só por papel: superfícies (`canvas`, `card`, `muted`, `muted-strong`), texto (`foreground`, `fg-secondary`, `fg-muted`, `muted-foreground`, `fg-faint`), bordas (`border`, `border-strong`, `border-control`), marca (`brand-fg` para texto e ícones, `accent*`), perigo (`destructive*`, `danger-*`), texto sobre cor cheia (`on-color`), etiquetas (`label-<cor>-bg/-fg`) e identidade (`identity-<cor>`). Classes de paleta (`zinc-600`, `red-700`) não entram nos componentes.
@@ -201,9 +201,10 @@ Nunca parecer: painel SaaS genérico, corporativo pesado (Jira/ERP), infantil (n
 - 2026-12-08 — Cada grupo é uma linha inteira clicável: nome em 14px/500, descrição em 13px apagada e o switch no alto, à direita; no celular a linha tem no mínimo 44px. O nome é o nome acessível do switch e a descrição entra por `aria-describedby`.
 - 2026-12-08 — O bloco "Notificações" fica entre "E-mail" e "Excluir a conta", com "Escolha o que chega no sino. Vale para todos os seus workspaces." e a nota "Desligar não apaga o que já está no sino." O título e a âncora `#notificacoes` ficam fora do Suspense; só as linhas carregam, com um esqueleto de 4 linhas da mesma altura. O subtítulo da conta passa a "Nome, senha, e-mail, notificações e exclusão da conta."
 - 2026-12-08 — Salvar é otimista e só trava o switch clicado, sem aviso de sucesso. Se falhar, o switch volta ao estado salvo e a nota dá lugar a "Não deu para salvar “<grupo>”. Tente de novo." em vermelho, que some no próximo clique; o lugar da nota reserva duas linhas no celular, para nada pular. Com duas abas, vale a última gravação.
-- 2026-12-08 — O topo da lista do sino ganha uma engrenagem depois de "Marcar todas como lidas", com "Configurar notificações" no nome e na dica, 32px no desktop e 44px no celular, em todos os estados da lista. O clique fecha a lista e abre `/account#notificacoes`, rolada com 24px de folga e o foco no título do bloco; já na conta, só rola.
+- 2026-12-08 — O topo da lista do sino ganha uma engrenagem depois de "Marcar todas como lidas", com "Configurar notificações" no nome e na dica, 32px no desktop e 44px no celular, em todos os estados da lista. O clique fecha a lista e abre `/account#notificacoes`, rolada com 24px de folga e o foco no título do bloco; já na conta, rola e põe o foco no título do mesmo jeito.
 - 2026-12-08 — O Switch chegou ao código pelo `craft-sync` (exportação): o `src/components/ui/switch.tsx` do shadcn fica como veio, e o tamanho, as cores por papel e os estados aprovados ficam em regras `[data-slot="switch"]` sem camada no `globals.css`, como já acontece com dialog e skeleton. O `design-sync.json` marca o Switch como desenhado.
+- 2026-12-08 — O guia antigo (canvas QQ4ykQ…) não existe mais. Decisão do João: um guia novo, https://claude.ai/artifact/A6TYM6WYKng2cUs8xQVBqZ, por enquanto só com o Switch (claro e escuro, valores do código), e o `design-sync.json` aponta para ele.
 
 ## Perguntas abertas
 
-Nenhuma no momento.
+- Button, TextField, RoleMenu, RoleBadge, WorkspaceTile, Toaster e ConfirmDialog continuam marcados como desenhados no `design-sync.json`, mas estavam só no guia antigo, que sumiu. Redesenhá-los no guia novo ou marcá-los como só no código?
