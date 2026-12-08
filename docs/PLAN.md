@@ -559,6 +559,39 @@ Decisões de 07/12. As notificações não somem nunca, e um convite vencido fic
   5. A release vai para a `main`.
 - Skills: `postgres-indexes-and-explain` (medir o `DELETE` do contador antes de criar índice), `prisma-write-queries` (`deleteMany` com o corte sempre definido, porque um filtro `undefined` apaga tudo), `postgres-locking-and-isolation` (cada corte é um comando só, e marcar como lida uma notificação já apagada só altera zero linhas), `nextjs-server-data-fetching` (o conflito acima).
 
+## Desligar tipos de notificação (fatia 28)
+
+Decisões de 08/12. Hoje toda notificação da fatia 26 chega, sem como desligar (fatia 26, "fica para depois").
+
+- **Por pessoa, não por workspace (decisão do João):** uma lista só, que vale para todos os workspaces, como o sino, que já junta todos.
+- **Quatro grupos (decisão do João):**
+  - "Virei responsável": `ASSIGNED`;
+  - "Comentários": `COMMENTED`;
+  - "Mudanças no card": `CARD_MOVED`, `DUE_CHANGED` e `COMPLETION_CHANGED`;
+  - "Avisos de prazo": `DUE_TOMORROW` e `DUE_TODAY`.
+  - O mapa de tipo para grupo fica em `lib/`, num `Record<NotificationType, NotificationTopic>`, para o TypeScript recusar um tipo novo sem grupo.
+- **Tudo ligado por padrão:** a tabela guarda só os grupos desligados. Conta nova não precisa de linha, e um grupo criado no futuro nasce ligado para todo mundo.
+- **Ao desligar, só as novas param (decisão do João):** as que já estão no sino continuam na lista e no contador, e somem pela limpeza da fatia 27.
+  - O `notify` lê pelo `tx` se quem recebe desligou o grupo daquele tipo, e nesse caso não grava nada.
+  - O `createDueReminders` não cria avisos de prazo para quem desligou "Avisos de prazo". Religar volta a criar, no poll seguinte, os avisos que faltam dentro da janela de 7 dias, como no primeiro sino depois do deploy da fatia 26.
+- **Tela (decisão do João):** um bloco "Notificações" na página da conta, depois do e-mail, com um switch por grupo, e um link para ele no topo da lista do sino (`/account#notificacoes`).
+  - Cada switch chama uma Server Action por `runAction` (ação de um clique). Ela é idempotente e só toca as linhas de quem chama: desligar grava a linha com `createMany` e `skipDuplicates`, ligar apaga com `deleteMany`. Uma falha mostra o erro no lugar e o switch volta ao estado salvo.
+  - Duas abas mudando o mesmo grupo ficam com a última escrita.
+- As telas passam pelo `craft`: o bloco com tudo ligado e com grupos desligados, salvando, a falha, o carregamento e o link no sino, nos dois temas.
+- **Ordem dos PRs na `release/slice-28`:**
+  1. Este plano.
+  2. O schema, a migration, o mapa de grupos, o filtro no `notify` e no `createDueReminders` e a action de ligar e desligar.
+  3. As telas, depois do `craft` e da aprovação do João.
+  4. A auditoria da release contra as skills.
+  5. A release vai para a `main`.
+- Skills: `designing-data-models` (guardar só o que foi desligado, uma linha por grupo, em vez de uma lista numa coluna do usuário), `prisma-schema-and-migrations` (enum novo e chave composta), `postgres-constraints-and-keys` (chave primária `(userId, topic)` e cascade com a conta), `nextjs-server-actions-in-client-components` (switch de um clique que chama a action), `craft`.
+
+```
+NotificationTopic: ASSIGNED, COMMENTS, CARD_CHANGES, DUE_REMINDERS
+NotificationMute (userId, topic)
+  @@id([userId, topic]), user onDelete: Cascade
+```
+
 ## Processo
 
 - Commits pequenos, um assunto por commit.
@@ -594,3 +627,4 @@ Decisões de 07/12. As notificações não somem nunca, e um convite vencido fic
 25. [x] Busca no quadro
 26. [x] Notificações
 27. [x] Limpeza de antigos
+28. [ ] Desligar tipos de notificação
