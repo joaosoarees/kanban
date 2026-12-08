@@ -140,6 +140,9 @@ export function NotificationBell({
           list={list}
           today={today}
           onOpenItem={handleOpenItem}
+          onOpenSettings={() => {
+            setIsOpen(false);
+          }}
         />
       </PopoverContent>
     </Popover>

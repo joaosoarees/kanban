@@ -1,13 +1,20 @@
 "use client";
 
-import { Bell, CircleAlert, Loader2, RefreshCw } from "lucide-react";
+import { Bell, CircleAlert, Loader2, RefreshCw, Settings } from "lucide-react";
+import Link from "next/link";
 import { useEffect, useRef, type Ref } from "react";
 import { EmptyState } from "@/components/empty-state";
 import { Button } from "@/components/ui/button";
 import { PopoverTitle } from "@/components/ui/popover";
 import { Skeleton } from "@/components/ui/skeleton";
+import {
+  Tooltip,
+  TooltipContent,
+  TooltipTrigger,
+} from "@/components/ui/tooltip";
 import { NotificationRow } from "@/features/notifications/components/notification-row";
 import type { NotificationListState } from "@/features/notifications/hooks/use-notification-list";
+import { NOTIFICATION_SETTINGS_ANCHOR } from "@/features/notifications/lib/notification-topics";
 
 const SKELETON_ROWS = [
   { id: "first", lines: ["w-[70%]", "w-[90%]"], meta: "w-[55%]" },
@@ -137,7 +144,30 @@ type NotificationPanelProps = {
   list: NotificationListState;
   today: string | null;
   onOpenItem: (notificationId: string) => void;
+  onOpenSettings: () => void;
 };
+
+function SettingsLink({ onOpen }: { onOpen: () => void }) {
+  return (
+    <Tooltip>
+      <TooltipTrigger
+        render={
+          <Link
+            href={`/account#${NOTIFICATION_SETTINGS_ANCHOR}`}
+            aria-label="Configurar notificações"
+            onClick={onOpen}
+            className="flex size-11 shrink-0 items-center justify-center rounded-md text-fg-muted outline-none hover:bg-muted hover:text-foreground focus-visible:ring-3 focus-visible:ring-ring/50 active:bg-muted-strong sm:size-8"
+          />
+        }
+      >
+        <Settings aria-hidden className="size-[18px] sm:size-4" />
+      </TooltipTrigger>
+      <TooltipContent side="bottom" sideOffset={6}>
+        Configurar notificações
+      </TooltipContent>
+    </Tooltip>
+  );
+}
 
 function PanelBody({ list, today, onOpenItem }: NotificationPanelProps) {
   const { listRef, olderButtonRef, loadOlder } = useFocusFirstOlder(list);
@@ -179,7 +209,7 @@ function PanelBody({ list, today, onOpenItem }: NotificationPanelProps) {
 }
 
 export function NotificationPanel(props: NotificationPanelProps) {
-  const { list } = props;
+  const { list, onOpenSettings } = props;
   const cannotMarkAll = list.status !== "ready" || !list.hasUnread;
   return (
     <>
@@ -187,18 +217,21 @@ export function NotificationPanel(props: NotificationPanelProps) {
         <PopoverTitle className="text-[15px] font-semibold">
           Notificações
         </PopoverTitle>
-        <button
-          type="button"
-          aria-disabled={cannotMarkAll}
-          onClick={() => {
-            if (!cannotMarkAll) {
-              void list.markAllRead();
-            }
-          }}
-          className="h-8 cursor-pointer rounded-md px-2 text-[13px] font-medium whitespace-nowrap text-brand-fg outline-none not-aria-disabled:hover:bg-muted focus-visible:ring-3 focus-visible:ring-ring/50 not-aria-disabled:active:bg-muted-strong aria-disabled:cursor-default aria-disabled:text-muted-foreground"
-        >
-          Marcar todas como lidas
-        </button>
+        <div className="flex items-center gap-1">
+          <button
+            type="button"
+            aria-disabled={cannotMarkAll}
+            onClick={() => {
+              if (!cannotMarkAll) {
+                void list.markAllRead();
+              }
+            }}
+            className="h-8 cursor-pointer rounded-md px-2 text-[13px] font-medium whitespace-nowrap text-brand-fg outline-none not-aria-disabled:hover:bg-muted focus-visible:ring-3 focus-visible:ring-ring/50 not-aria-disabled:active:bg-muted-strong aria-disabled:cursor-default aria-disabled:text-muted-foreground"
+          >
+            Marcar todas como lidas
+          </button>
+          <SettingsLink onOpen={onOpenSettings} />
+        </div>
       </div>
       {list.markAllFailed && (
         <p
