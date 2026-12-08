@@ -44,6 +44,7 @@
     "WorkspaceTile": "drawn",
     "Toaster": "drawn",
     "ConfirmDialog": "drawn",
+    "Switch": "drawn",
     "Dialog": "in code only",
     "DropdownMenu": "in code only",
     "Card": "in code only",
