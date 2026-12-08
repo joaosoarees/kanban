@@ -579,6 +579,7 @@ Decisões de 08/12. Hoje toda notificação da fatia 26 chega, sem como desligar
   - As seções da conta chegam por streaming, dentro de um `<Suspense>`. O `id="notificacoes"` fica num elemento que já vem no primeiro HTML, fora de qualquer `Suspense`, para o navegador achar o alvo do hash ao abrir a página. O PR das telas confere no navegador que o link do sino rola até o bloco.
   - O subtítulo da página passa a citar as notificações.
   - Cada switch chama uma Server Action por `runAction` (ação de um clique). Ela lê a sessão com `requireUser` (sem sessão, vai para `/sign-in`, como as outras actions de notificação), valida o grupo com um `z.enum` dos quatro, é idempotente e só toca as linhas de quem chama: desligar grava a linha com `createMany` e `skipDuplicates`, ligar apaga com `deleteMany`. Uma falha mostra o erro no lugar e o switch volta ao estado salvo.
+  - Caso aceito (decisão do João): se a conta for excluída em outra aba entre o `requireUser` e a gravação, desligar um grupo cai no `error.tsx` por chave estrangeira em vez de ir para `/sign-in`. Nenhuma outra action trata a conta excluída no meio do clique, e a sessão já terminou.
   - Duas abas mudando o mesmo grupo ficam com a última escrita.
 - As telas passam pelo `craft`: o bloco com tudo ligado e com grupos desligados, salvando, a falha, o carregamento e o link no sino, nos dois temas.
 - **Ordem dos PRs na `release/slice-28`:**
