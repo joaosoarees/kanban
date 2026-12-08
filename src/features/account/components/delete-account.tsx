@@ -3,8 +3,9 @@ import { DeleteAccountDialog } from "@/features/account/components/delete-accoun
 import type { DeletionPlan } from "@/features/account/lib/account-deletion";
 import { getAccountDeletionPlan } from "@/features/account/server/account-deletion";
 import { RetryButton } from "@/features/boards/components/board/retry-button";
+import { requireUser } from "@/server/session";
 
-export async function loadDeletionPlan(userId: string) {
+async function loadDeletionPlan(userId: string) {
   try {
     return await getAccountDeletionPlan(userId);
   } catch (error) {
@@ -14,7 +15,13 @@ export async function loadDeletionPlan(userId: string) {
   }
 }
 
-export function DeleteAccount({ plan }: { plan: DeletionPlan | null }) {
+export async function DeleteAccountSection() {
+  const user = await requireUser();
+  const plan = await loadDeletionPlan(user.id);
+  return <DeleteAccount plan={plan} />;
+}
+
+function DeleteAccount({ plan }: { plan: DeletionPlan | null }) {
   return (
     <section
       aria-labelledby="delete-account-title"
