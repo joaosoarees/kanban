@@ -2,7 +2,7 @@
 
 import { Bell, CircleAlert, Loader2, RefreshCw, Settings } from "lucide-react";
 import Link from "next/link";
-import { useEffect, useRef, type Ref } from "react";
+import { useEffect, useRef, type MouseEvent, type Ref } from "react";
 import { EmptyState } from "@/components/empty-state";
 import { Button } from "@/components/ui/button";
 import { PopoverTitle } from "@/components/ui/popover";
@@ -147,6 +147,16 @@ type NotificationPanelProps = {
   onOpenSettings: () => void;
 };
 
+function opensInPlace(event: MouseEvent) {
+  return (
+    event.button === 0 &&
+    !event.metaKey &&
+    !event.ctrlKey &&
+    !event.shiftKey &&
+    !event.altKey
+  );
+}
+
 function SettingsLink({ onOpen }: { onOpen: () => void }) {
   return (
     <Tooltip>
@@ -155,7 +165,11 @@ function SettingsLink({ onOpen }: { onOpen: () => void }) {
           <Link
             href={`/account#${NOTIFICATION_SETTINGS_ANCHOR}`}
             aria-label="Configurar notificações"
-            onClick={onOpen}
+            onClick={(event) => {
+              if (opensInPlace(event)) {
+                onOpen();
+              }
+            }}
             className="flex size-11 shrink-0 items-center justify-center rounded-md text-fg-muted outline-none hover:bg-muted hover:text-foreground focus-visible:ring-3 focus-visible:ring-ring/50 active:bg-muted-strong sm:size-8"
           />
         }
