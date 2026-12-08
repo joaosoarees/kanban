@@ -352,11 +352,15 @@
     width 150ms ease-out;
   &[data-checked] {
     background-color: var(--on-color);
-    translate: 16px 0;
   }
 }
 
-[data-slot="switch"]:not(
+[data-slot="switch"][data-size="default"]
+  [data-slot="switch-thumb"][data-checked] {
+  translate: 16px 0;
+}
+
+[data-slot="switch"][data-size="default"]:not(
     [data-disabled],
     [data-readonly],
     [aria-busy="true"]
