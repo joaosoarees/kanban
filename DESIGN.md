@@ -202,6 +202,7 @@ Nunca parecer: painel SaaS genérico, corporativo pesado (Jira/ERP), infantil (n
 - 2026-12-08 — O bloco "Notificações" fica entre "E-mail" e "Excluir a conta", com "Escolha o que chega no sino. Vale para todos os seus workspaces." e a nota "Desligar não apaga o que já está no sino." O título e a âncora `#notificacoes` ficam fora do Suspense; só as linhas carregam, com um esqueleto de 4 linhas da mesma altura. O subtítulo da conta passa a "Nome, senha, e-mail, notificações e exclusão da conta."
 - 2026-12-08 — Salvar é otimista e só trava o switch clicado, sem aviso de sucesso. Se falhar, o switch volta ao estado salvo e a nota dá lugar a "Não deu para salvar “<grupo>”. Tente de novo." em vermelho, que some no próximo clique; o lugar da nota reserva duas linhas no celular, para nada pular. Com duas abas, vale a última gravação.
 - 2026-12-08 — O topo da lista do sino ganha uma engrenagem depois de "Marcar todas como lidas", com "Configurar notificações" no nome e na dica, 32px no desktop e 44px no celular, em todos os estados da lista. O clique fecha a lista e abre `/account#notificacoes`, rolada com 24px de folga e o foco no título do bloco; já na conta, só rola.
+- 2026-12-08 — O Switch chegou ao código pelo `craft-sync` (exportação): o `src/components/ui/switch.tsx` do shadcn fica como veio, e o tamanho, as cores por papel e os estados aprovados ficam em regras `[data-slot="switch"]` sem camada no `globals.css`, como já acontece com dialog e skeleton. O `design-sync.json` marca o Switch como desenhado.
 
 ## Perguntas abertas
 
