@@ -149,3 +149,11 @@ export async function getNotifications(
     nextCursor: rows.length > NOTIFICATION_PAGE_SIZE && last ? last.id : null,
   };
 }
+
+export async function getMutedTopics(userId: string) {
+  const mutes = await db.notificationMute.findMany({
+    where: { userId },
+    select: { topic: true },
+  });
+  return mutes.map((mute) => mute.topic);
+}
