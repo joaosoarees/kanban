@@ -59,6 +59,9 @@ function TopicRow({
   const [shownEnabled, showEnabled] = useOptimistic(enabled);
 
   const toggle = (next: boolean) => {
+    if (isSaving) {
+      return;
+    }
     onSave();
     startSaving(async () => {
       showEnabled(next);
@@ -95,7 +98,6 @@ function TopicRow({
         id={`${id}-switch`}
         checked={shownEnabled}
         onCheckedChange={toggle}
-        readOnly={isSaving}
         aria-busy={isSaving || undefined}
         aria-labelledby={`${id}-name`}
         aria-describedby={`${id}-description`}
