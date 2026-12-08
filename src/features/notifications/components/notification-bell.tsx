@@ -17,6 +17,7 @@ import {
 import { NotificationPanel } from "@/features/notifications/components/notification-panel";
 import { useNotificationList } from "@/features/notifications/hooks/use-notification-list";
 import { useNotifications } from "@/features/notifications/hooks/use-notifications";
+import { NOTIFICATION_SETTINGS_OPEN_EVENT } from "@/features/notifications/lib/notification-topics";
 
 const MAX_BADGE = 9;
 const SCREEN_GUTTER = 16;
@@ -64,6 +65,7 @@ export function NotificationBell({
   const { unreadCount, today } = useNotifications();
   const [isOpen, setIsOpen] = useState(false);
   const triggerRef = useRef<HTMLButtonElement>(null);
+  const opensSettingsRef = useRef(false);
   const list = useNotificationList(isOpen);
   const isEmptyState =
     list.status !== "ready" || list.notifications.length === 0;
@@ -71,6 +73,18 @@ export function NotificationBell({
   function handleOpenItem(notificationId: string) {
     setIsOpen(false);
     void list.markRead(notificationId);
+  }
+
+  function handleOpenSettings() {
+    opensSettingsRef.current = true;
+    setIsOpen(false);
+    window.dispatchEvent(new Event(NOTIFICATION_SETTINGS_OPEN_EVENT));
+  }
+
+  function returnsFocusToBell() {
+    const returnsFocus = !opensSettingsRef.current;
+    opensSettingsRef.current = false;
+    return returnsFocus;
   }
 
   const label = bellLabel(unreadCount);
@@ -131,6 +145,7 @@ export function NotificationBell({
           offsetInsideGutter(triggerRef.current, placement)
         }
         sideOffset={side === "right" ? 8 : 6}
+        finalFocus={returnsFocusToBell}
         className={cn(
           "max-h-[min(608px,70dvh,var(--available-height))] w-[min(400px,calc(100vw-32px))] gap-0 overflow-hidden p-0",
           isEmptyState && "min-h-[min(360px,var(--available-height))]",
@@ -140,9 +155,7 @@ export function NotificationBell({
           list={list}
           today={today}
           onOpenItem={handleOpenItem}
-          onOpenSettings={() => {
-            setIsOpen(false);
-          }}
+          onOpenSettings={handleOpenSettings}
         />
       </PopoverContent>
     </Popover>

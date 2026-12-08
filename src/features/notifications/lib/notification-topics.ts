@@ -53,3 +53,5 @@ export const NOTIFICATION_TOPIC_SETTINGS: readonly NotificationTopicSetting[] =
   ];
 
 export const NOTIFICATION_SETTINGS_ANCHOR = "notificacoes";
+
+export const NOTIFICATION_SETTINGS_OPEN_EVENT = "notification-settings-open";
