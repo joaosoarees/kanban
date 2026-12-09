@@ -612,15 +612,18 @@ Decisões de 09/12. A busca da fatia 25 acha cards só no quadro aberto; para ac
 - **Primeira página no servidor, "Ver mais" por Route Handler:** a página faz a consulta direto pelo Prisma. O "Ver mais" chama `GET /api/search?q=&cursor=`, com `Cache-Control: private, no-store`, porque leitura chamada do cliente vai por Route Handler (fatia 25). Os cards novos se somam aos da tela, como no "Ver anteriores" das notificações.
 - **Cada resultado traz** o título, o workspace, o quadro e a coluna, e se o card está concluído. O link abre o card no quadro (`cardHref`). Sem trecho da descrição nem destaque, como na fatia 25: um card achado pela descrição aparece como os outros. Etiquetas, responsável e prazo ficam para o `craft` decidir.
 - **Consulta e índice:** a regra abaixo fica fixada antes de medir (`postgres-indexes-and-explain`).
-  - A consulta separa numa CTE `MATERIALIZED` os cards dos quadros dos workspaces da pessoa, já com o cursor, normaliza o texto de cada um uma vez, compara as palavras e termina em `ORDER BY id DESC LIMIT 21`.
+  - **Coluna gerada com índice trigram (decisão do João, 09/12):** o card guarda o título e a descrição já normalizados numa coluna `searchText`, `GENERATED ALWAYS AS (card_search_text(title, description)) STORED`. A função `card_search_text` é `IMMUTABLE` e chama o `unaccent` com o dicionário explícito. Um índice GIN `gin_trgm_ops` (`pg_trgm`) responde ao `LIKE '%palavra%'`. A consulta junta cards, colunas, quadros, workspaces e as memberships de quem busca, compara as palavras com o `searchText` e termina em `ORDER BY id DESC LIMIT 21`.
+  - No Prisma, o campo é `@ignore` com `@default(dbgenerated(...))` e o índice é `@@index(..., type: Gin)`: o `migrate diff` não vê diferença e o código não grava na coluna. Se a expressão mudar, a migration é escrita à mão, porque o Prisma trata a coluna como um default comum.
+  - A função não pode ser `STRICT`: com ela, todo card sem descrição ficava com `searchText` nulo.
   - Medida no PR da consulta com `EXPLAIN (ANALYZE, BUFFERS)`, numa pessoa com 5 workspaces e 10.000 cards de cerca de 2.500 caracteres neles, mais 20.000 cards em workspaces de que ela não é membro: palavras raras, comuns e curtas, na primeira página e numa página funda.
   - Limite: 150 ms na mediana de 5 execuções, em cada caso. Se passar, fica sem índice, como na fatia 25. Se não passar, o mesmo PR mede a consulta sem `MATERIALIZED` (que pode parar nos primeiros 21) e um índice GIN trigram (`pg_trgm`) sobre o texto normalizado, e entra só o que ficar abaixo do limite em todos os casos. Se nada ficar, volta para o João antes do PR das telas.
+  - Medido em 09/12 (mediana de 5): a CTE `MATERIALIZED` levou de 180 a 188 ms; sem `MATERIALIZED`, de 161 a 165 ms; o trigram sobre a expressão, de 0,2 a 0,9 ms com palavras raras, mas 317 ms com uma palavra comum, porque reconfere 15.000 cards rodando o `unaccent` de novo. Nenhum passou, e o João escolheu a coluna gerada: 25 ms com palavra comum, menos de 1 ms com rara, curta ou sem resultado, e 52 ms com uma palavra presente em todos os cards. O índice ocupa 5,8 MB para 30.000 cards, e uma atualização de 1.000 cards levou 150 ms.
 - O campo que leva a `/search` (na sidebar ou no início) é decisão do `craft`. A busca do quadro (fatia 25) não muda.
 - O código fica em `src/features/search/`: `server/` com a consulta e `components/` com a página.
 - As telas passam pelo `craft`: a página vazia, com resultados, sem resultado, carregando, o "Ver mais" carregando e com falha, e o campo de entrada, no desktop e no celular, nos dois temas.
 - **Ordem dos PRs na `release/slice-29`:**
   1. Este plano.
-  2. A consulta com a medição no PR (e o índice, se a regra pedir) e a rota `GET /api/search`.
+  2. A consulta com a medição no PR, a migration da coluna `searchText` com o índice trigram e a rota `GET /api/search`.
   3. As telas, depois do `craft` e da aprovação do João.
   4. A auditoria da release contra as skills.
   5. A release vai para a `main`.
