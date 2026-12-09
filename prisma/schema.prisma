@@ -155,6 +155,7 @@ model Card {
   dueOn       DateTime? @db.Date
   completedAt DateTime? @db.Timestamptz(3)
   createdAt   DateTime  @default(now()) @db.Timestamptz(3)
+  searchText  String?   @default(dbgenerated("card_search_text(title, description)")) @ignore
 
   column         Column          @relation(fields: [columnId], references: [id], onDelete: Cascade)
   assignee       User?           @relation(fields: [assigneeId], references: [id], onDelete: SetNull)
@@ -167,6 +168,7 @@ model Card {
 
   @@unique([columnId, position])
   @@index([assigneeId])
+  @@index([searchText(ops: raw("gin_trgm_ops"))], type: Gin)
   @@map("cards")
 }
 
