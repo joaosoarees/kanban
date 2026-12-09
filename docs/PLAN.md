@@ -596,6 +596,36 @@ NotificationMute (userId, topic)
   @@id([userId, topic]), user onDelete: Cascade
 ```
 
+## Busca entre quadros (fatia 29)
+
+Decisões de 09/12. A busca da fatia 25 acha cards só no quadro aberto; para achar um card sem saber onde ele está, é preciso abrir quadro por quadro.
+
+- **Em todos os workspaces (decisão do João):** uma página `/search`, fora dos workspaces, como a `/account`, que acha cards em todo quadro de todo workspace em que a pessoa é membro, com qualquer papel.
+- **Título e descrição (decisão do João):** a mesma regra da fatia 25. A comparação ignora maiúsculas e acentos (`unaccent(lower(...))`), o texto é quebrado em palavras e o card precisa ter todas, de 2 a 100 caracteres. O schema, o `boardSearchWords` e o `escapeLikePattern` de `features/boards/lib/board-search.ts` são reaproveitados, sem cópia.
+- **Texto na URL (decisão do João):** `/search?q=`. Recarregar, voltar e mandar o link mostram a mesma busca, ao contrário da fatia 25, em que a busca só filtrava a tela já aberta. A página lê o `searchParams` dentro de um `<Suspense>`. Sem `q` ela mostra só o campo; com um `q` fora da regra, o campo com o texto e o aviso de 2 a 100 caracteres, sem consultar o banco.
+- **20 por vez, mais novos primeiro (decisão do João):** a ordem é o `id` do card, um uuidv7 que segue a criação, sem coluna nova (um `updatedAt` mudaria toda gravação de card).
+  - A consulta pede 21 para saber se há mais. "Ver mais" pede os próximos 20 com o id do último card recebido como cursor (`card.id < cursor`, `ORDER BY card.id DESC`), validado com `z.uuid()`.
+  - Um card criado durante a leitura não entra nas páginas seguintes, só numa busca nova; um card apagado não faz pular nenhum.
+- **Quem vê o quê:** a consulta junta `memberships` com o id de quem busca na própria SQL, como o `visibleTo` das notificações. Sem repositório nem cliente por workspace (regra do CLAUDE.md, que vale sobre a `tenant-scoped-repositories`).
+  - A página chama `requireUser`. A rota do "Ver mais" usa `getCurrentUser`, com 401 sem sessão e `router.refresh()` no cliente, como a busca do quadro.
+  - Quem sai de um workspace deixa de ver os cards dele no "Ver mais" seguinte.
+- **Primeira página no servidor, "Ver mais" por Route Handler:** a página faz a consulta direto pelo Prisma. O "Ver mais" chama `GET /api/search?q=&cursor=`, com `Cache-Control: private, no-store`, porque leitura chamada do cliente vai por Route Handler (fatia 25). Os cards novos se somam aos da tela, como no "Ver anteriores" das notificações.
+- **Cada resultado traz** o título, o workspace, o quadro e a coluna, e se o card está concluído. O link abre o card no quadro (`cardHref`). Sem trecho da descrição nem destaque, como na fatia 25: um card achado pela descrição aparece como os outros. Etiquetas, responsável e prazo ficam para o `craft` decidir.
+- **Consulta e índice:** a regra abaixo fica fixada antes de medir (`postgres-indexes-and-explain`).
+  - A consulta separa numa CTE `MATERIALIZED` os cards dos quadros dos workspaces da pessoa, já com o cursor, normaliza o texto de cada um uma vez, compara as palavras e termina em `ORDER BY id DESC LIMIT 21`.
+  - Medida no PR da consulta com `EXPLAIN (ANALYZE, BUFFERS)`, numa pessoa com 5 workspaces e 10.000 cards de cerca de 2.500 caracteres neles, mais 20.000 cards em workspaces dela fora: palavras raras, comuns e curtas, na primeira página e numa página funda.
+  - Limite: 150 ms na mediana de 5 execuções, em cada caso. Se passar, fica sem índice, como na fatia 25. Se não passar, o mesmo PR mede a consulta sem `MATERIALIZED` (que pode parar nos primeiros 21) e um índice GIN trigram (`pg_trgm`) sobre o texto normalizado, e entra só o que ficar abaixo do limite em todos os casos. Se nada ficar, volta para o João antes do PR das telas.
+- O campo que leva a `/search` (na sidebar ou no início) é decisão do `craft`. A busca do quadro (fatia 25) não muda.
+- O código fica em `src/features/search/`: `server/` com a consulta e `components/` com a página.
+- As telas passam pelo `craft`: a página vazia, com resultados, sem resultado, carregando, o "Ver mais" carregando e com falha, e o campo de entrada, no desktop e no celular, nos dois temas.
+- **Ordem dos PRs na `release/slice-29`:**
+  1. Este plano.
+  2. A consulta com a medição no PR (e o índice, se a regra pedir) e a rota `GET /api/search`.
+  3. As telas, depois do `craft` e da aprovação do João.
+  4. A auditoria da release contra as skills.
+  5. A release vai para a `main`.
+- Skills: `postgres-indexes-and-explain` (limite fixado antes de medir, índice só se a medida pedir), `sql-cursor-pagination` (cursor no id, `limit + 1`, sem `where` na primeira página), `prisma-raw-sql` (palavras e cursor como parâmetros ligados), `nextjs-app-router-routing` (`/search` fora dos workspaces, `searchParams` como Promise), `nextjs-loading-and-streaming` (o `searchParams` lido dentro do `<Suspense>`), `nextjs-route-handlers` (o "Ver mais" sem cache), `tenant-scoped-repositories` (o filtro de membership na consulta; o formato de repositório não entra), `craft`.
+
 ## Processo
 
 - Commits pequenos, um assunto por commit.
@@ -632,3 +662,4 @@ NotificationMute (userId, topic)
 26. [x] Notificações
 27. [x] Limpeza de antigos
 28. [x] Desligar tipos de notificação
+29. [ ] Busca entre quadros
