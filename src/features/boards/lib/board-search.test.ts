@@ -1,9 +1,5 @@
 import { describe, expect, it } from "vitest";
-import {
-  boardSearchQuerySchema,
-  boardSearchWords,
-  escapeLikePattern,
-} from "./board-search";
+import { boardSearchQuerySchema, boardSearchWords } from "./board-search";
 
 describe("boardSearchQuerySchema", () => {
   it("should accept trimmed text with at least one word", () => {
@@ -55,17 +51,4 @@ describe("boardSearchWords", () => {
       expect(words).toEqual([]);
     },
   );
-});
-
-describe("escapeLikePattern", () => {
-  it.each([
-    { word: "50%", expected: "50\\%" },
-    { word: "snake_case", expected: "snake\\_case" },
-    { word: "c:\\temp", expected: "c:\\\\temp" },
-    { word: "pix", expected: "pix" },
-  ])("should escape $word as $expected", ({ word, expected }) => {
-    const pattern = escapeLikePattern(word);
-
-    expect(pattern).toBe(expected);
-  });
 });

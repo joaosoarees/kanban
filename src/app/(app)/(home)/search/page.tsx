@@ -2,7 +2,7 @@ import type { Metadata } from "next";
 import { Suspense } from "react";
 import {
   boardSearchQuerySchema,
-  boardSearchWords,
+  serverSearchWords,
 } from "@/features/boards/lib/board-search";
 import { SearchForm } from "@/features/search/components/search-form";
 import { SearchResultList } from "@/features/search/components/search-result-list";
@@ -75,7 +75,7 @@ async function SearchArea({
 
 async function loadFirstPage(userId: string, text: string) {
   try {
-    return await searchCards(userId, boardSearchWords(text));
+    return await searchCards(userId, serverSearchWords(text));
   } catch (error) {
     console.error(error);
     return null;
