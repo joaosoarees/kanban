@@ -8,15 +8,18 @@ import {
   getPendingInvites,
 } from "@/features/members/server/queries";
 import { can } from "@/features/workspaces/lib/permissions";
-import { requireMembership } from "@/features/workspaces/server/access";
+import {
+  findMembership,
+  requireMembership,
+} from "@/features/workspaces/server/access";
 import { requireUser } from "@/server/session";
 
 export async function generateMetadata({
   params,
 }: PageProps<"/w/[slug]/settings/members">): Promise<Metadata> {
   const { slug } = await params;
-  const workspace = await requireMembership(slug);
-  return { title: `Membros · ${workspace.name}` };
+  const workspace = await findMembership(slug);
+  return workspace ? { title: `Membros · ${workspace.name}` } : {};
 }
 
 export default async function MembersPage({
