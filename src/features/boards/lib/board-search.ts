@@ -24,6 +24,6 @@ export const boardSearchQuerySchema = z
   .refine((text) => !text.includes("\u0000"))
   .refine((text) => boardSearchWords(text).length > 0);
 
-export function escapeLikePattern(word: string) {
-  return word.replaceAll(/[\\%_]/gu, (match) => `\\${match}`);
+export function serverSearchWords(text: string) {
+  return [...new Set(text.split(/\s+/u).filter((word) => word !== ""))];
 }

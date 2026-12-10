@@ -1,5 +1,5 @@
 import type { NextRequest } from "next/server";
-import { boardSearchWords } from "@/features/boards/lib/board-search";
+import { serverSearchWords } from "@/features/boards/lib/board-search";
 import {
   cardSearchPageSchema,
   type CardSearchPage,
@@ -46,7 +46,7 @@ export async function GET(request: NextRequest) {
 
   const result = await searchCards(
     user.id,
-    boardSearchWords(page.data.q),
+    serverSearchWords(page.data.q),
     page.data.cursor,
   );
   return reply({ status: "success", data: result }, 200);

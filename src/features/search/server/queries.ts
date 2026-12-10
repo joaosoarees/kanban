@@ -1,5 +1,5 @@
 import "server-only";
-import { escapeLikePattern } from "@/features/boards/lib/board-search";
+import { textContainsWord } from "@/features/boards/server/search-sql";
 import {
   CARD_SEARCH_PAGE_SIZE,
   type CardSearchPage,
@@ -17,12 +17,6 @@ type CardSearchRow = {
   workspaceName: string;
   workspaceSlug: string;
 };
-
-function wordMatches(word: string) {
-  return Prisma.sql`
-    card."searchText" LIKE '%' || unaccent(lower(${escapeLikePattern(word)})) || '%' ESCAPE '\\'
-  `;
-}
 
 function olderThan(cursor: string | undefined) {
   return cursor === undefined
@@ -57,7 +51,9 @@ export async function searchCards(
       ON membership."workspaceId" = workspace.id
       AND membership."userId" = ${userId}::uuid
     WHERE ${Prisma.join(
-      words.map((word) => wordMatches(word)),
+      words.map((word) =>
+        textContainsWord(Prisma.sql`card."searchText"`, word),
+      ),
       " AND ",
     )}
     ${olderThan(cursor)}
