@@ -644,6 +644,7 @@ Decisões de 10/12. Hoje nenhum link tem tags `og:` nem imagem: colado num chat,
   - Com sessão e acesso, o título continua com o nome do quadro ou do workspace, como hoje.
 - **Convite (decisão do João):** `/invite` tem título e descrição próprios, sem o nome do workspace: o token fica depois do `#` e nunca chega ao servidor. A imagem é a mesma do app.
 - **Imagem gerada em código (decisão do João):** `src/app/opengraph-image.tsx` com `ImageResponse` (`next/og`), 1200×630, com `alt`, gerada no build e usada por todas as rotas. A fonte vem de um arquivo do projeto, e as cores, do tema claro. Ela é desenhada antes no canvas do `craft` e espera a aprovação do João.
+  - Feito assim: o desenho fica em `src/components/link-preview-image.tsx`, e a rota só lê o Geist 500 e 600 de `src/assets/fonts` (licença OFL, com o `OFL.txt`) numa função com `'use cache'`, para o build pré-gerar a imagem. O cache guarda `Uint8Array` puro: um `Buffer` passaria por `toJSON`. As cores `oklch` vão em hexadecimal, que o `ImageResponse` entende. Os detalhes do desenho estão no `DESIGN.md`.
 - **Endereço público no build (decisão do João):** o `metadataBase` vem do `APP_URL`. O layout raiz é pré-renderizado no build, e no Coolify o `APP_URL` era só de runtime; ele passa a ser também variável de build da Application, e o `Dockerfile.prod` o recebe como `ARG`. Não é segredo. Sem `APP_URL` no build de produção, o build falha em vez de publicar endereços de `localhost`; o `APP_URL` do GitHub é do environment `production`, que os jobs `build` e `image` do CI não leem, então eles buildam com `http://localhost:3000`: as imagens do CI não vão para produção. O `docs/DEPLOY.md` registra a exceção.
 - **Sem manifest (decisão do João):** o manifest de PWA continua adiado.
 - **Conferência:** `curl` na imagem de produção com os user agents de Twitterbot, facebookexternalhit, Slackbot e WhatsApp: as tags no `<head>`, o `og:image` absoluto com o endereço do `APP_URL` e respondendo 200 como PNG, e nenhum nome de workspace, quadro ou card num link privado.
@@ -692,4 +693,4 @@ Decisões de 10/12. Hoje nenhum link tem tags `og:` nem imagem: colado num chat,
 27. [x] Limpeza de antigos
 28. [x] Desligar tipos de notificação
 29. [x] Busca entre quadros
-30. [ ] Prévia de link
+30. [x] Prévia de link
