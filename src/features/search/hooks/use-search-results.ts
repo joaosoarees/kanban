@@ -66,10 +66,23 @@ function appendPage(
   };
 }
 
+type MoreState = { status: MoreStatus; from: CardSearchPage };
+
 export function useSearchResults(text: string, firstPage: CardSearchPage) {
   const router = useRouter();
   const [page, setPage] = useState(firstPage);
-  const [more, setMore] = useState<MoreStatus>("idle");
+  const [moreState, setMoreState] = useState<MoreState>({
+    status: "idle",
+    from: firstPage,
+  });
+  const [shownFirstPage, setShownFirstPage] = useState(firstPage);
+
+  if (shownFirstPage !== firstPage) {
+    setShownFirstPage(firstPage);
+    setPage(firstPage);
+  }
+
+  const more = moreState.from === firstPage ? moreState.status : "idle";
 
   return {
     cards: page.cards,
@@ -80,17 +93,18 @@ export function useSearchResults(text: string, firstPage: CardSearchPage) {
       if (cursor === null || more === "loading") {
         return;
       }
-      setMore("loading");
+      const from = firstPage;
+      setMoreState({ status: "loading", from });
       const next = await fetchSearchPage(text, cursor);
       if (next === "signed-out") {
         router.refresh();
       }
       if (next === null || next === "signed-out") {
-        setMore("failed");
+        setMoreState({ status: "failed", from });
         return;
       }
       setPage((current) => appendPage(current, cursor, next));
-      setMore("idle");
+      setMoreState({ status: "idle", from });
     },
   };
 }
