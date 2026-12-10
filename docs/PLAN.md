@@ -623,7 +623,7 @@ Decisões de 09/12. A busca da fatia 25 acha cards só no quadro aberto; para ac
   - A migration reescreve a tabela `cards` e cria o índice sem `CONCURRENTLY`, então as escritas em cards esperam até ela terminar. Com a tabela pequena de hoje, a espera é curta.
   - A `card_search_text` é `IMMUTABLE`, mas depende das regras do `unaccent`. Se uma atualização do Postgres mudar essas regras, a coluna é regravada com `UPDATE cards SET title = title`. O mesmo vale para o `lower()`, que segue o locale do banco: trocar o locale ou a glibc também pede regravar a coluna.
   - O escape do `LIKE` vive no SQL do `textContainsWord` e não tem teste automático, porque o projeto não testa consultas (CLAUDE.md). Quem mudar essa função confere no app que `50%`, `plano_pro` e `pro!` acham o card e que `5_%` e `plano%pro` não acham.
-- O campo que leva a `/search` (na sidebar ou no início) é decisão do `craft`. A busca do quadro (fatia 25) não muda.
+- O `craft` decidiu as entradas da `/search`: o campo "Buscar cards" no cabeçalho (a lupa no celular) e "Buscar" na barra lateral e na recolhida; os detalhes estão no `DESIGN.md`. A busca do quadro (fatia 25) passou a ler o `searchText` e a normalizar as palavras no SQL, sem mudar o que a tela mostra.
 - O código fica em `src/features/search/`: `server/` com a consulta e `components/` com a página.
 - As telas passam pelo `craft`: a página vazia, com resultados, sem resultado, carregando, o "Ver mais" carregando e com falha, e o campo de entrada, no desktop e no celular, nos dois temas.
 - **Ordem dos PRs na `release/slice-29`:**
