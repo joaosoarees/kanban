@@ -634,6 +634,27 @@ Decisões de 09/12. A busca da fatia 25 acha cards só no quadro aberto; para ac
   5. A release vai para a `main`.
 - Skills: `postgres-indexes-and-explain` (limite fixado antes de medir, índice só se a medida pedir), `sql-cursor-pagination` (cursor no id, `limit + 1`, sem `where` na primeira página), `prisma-raw-sql` (palavras e cursor como parâmetros ligados), `nextjs-app-router-routing` (`/search` fora dos workspaces, `searchParams` como Promise), `nextjs-loading-and-streaming` (o `searchParams` lido dentro do `<Suspense>`), `nextjs-route-handlers` (o "Ver mais" sem cache), `tenant-scoped-repositories` (o filtro de membership na consulta; o formato de repositório não entra), `craft`.
 
+## Prévia de link (fatia 30)
+
+Decisões de 10/12. Hoje nenhum link tem tags `og:` nem imagem: colado num chat, mostra no máximo o título da página. O `DESIGN.md` de 24/11 deixou a prévia de link para uma rodada própria.
+
+- **Uma prévia do app (decisão do João):** o layout raiz define `openGraph` (site "Kanbanary", tipo `website`, locale `pt_BR`) e `twitter` com `summary_large_image`. As páginas continuam definindo só o título; `og:title` e `og:description` saem do título e da descrição.
+- **Links privados sem nomes (decisão do João):** quadro, card, workspace, configurações e membros mostram a prévia genérica do Kanbanary. O robô de prévia não tem sessão, e nada de um workspace sai para quem não é membro.
+  - Hoje o `generateMetadata` dessas páginas chama `requireMembership`, que redireciona: o robô recebe só um `meta refresh` para `/sign-in`, sem título nem `og:`. Sem sessão ou sem acesso, o `generateMetadata` passa a devolver os metadados genéricos em vez de redirecionar; quem redireciona continua sendo a página.
+  - Com sessão e acesso, o título continua com o nome do quadro ou do workspace, como hoje.
+- **Convite (decisão do João):** `/invite` tem título e descrição próprios, sem o nome do workspace: o token fica depois do `#` e nunca chega ao servidor. A imagem é a mesma do app.
+- **Imagem gerada em código (decisão do João):** `src/app/opengraph-image.tsx` com `ImageResponse` (`next/og`), 1200×630, com `alt`, gerada no build e usada por todas as rotas. A fonte vem de um arquivo do projeto, e as cores, do tema claro. Ela é desenhada antes no canvas do `craft` e espera a aprovação do João.
+- **Endereço público no build (decisão do João):** o `metadataBase` vem do `APP_URL`. O layout raiz é pré-renderizado no build, e no Coolify o `APP_URL` era só de runtime; ele passa a ser também variável de build da Application, e o `Dockerfile.prod` o recebe como `ARG`. Não é segredo. Sem `APP_URL` no build de produção, o build falha em vez de publicar endereços de `localhost`. O `docs/DEPLOY.md` registra a exceção.
+- **Sem manifest (decisão do João):** o manifest de PWA continua adiado.
+- **Conferência:** `curl` na imagem de produção com os user agents de Twitterbot, facebookexternalhit, Slackbot e WhatsApp: as tags no `<head>`, o `og:image` absoluto com o endereço do `APP_URL` e respondendo 200 como PNG, e nenhum nome de workspace, quadro ou card num link privado.
+- **Ordem dos PRs na `release/slice-30`:**
+  1. Este plano.
+  2. A base: o `APP_URL` no build, o `metadataBase`, o `openGraph` e o `twitter` do layout raiz, os metadados genéricos sem acesso nas páginas privadas e o texto do convite.
+  3. A imagem, depois do `craft` e da aprovação do João.
+  4. A auditoria da release contra as skills.
+  5. A release vai para a `main` depois de o João marcar o `APP_URL` como variável de build no Coolify.
+- Skills: `nextjs-metadata` (valores do site no layout raiz, `metadataBase`, robôs que só leem o `<head>`), `nextjs-protecting-pages` (o redirecionamento fica na página), `craft`.
+
 ## Processo
 
 - Commits pequenos, um assunto por commit.
@@ -671,3 +692,4 @@ Decisões de 09/12. A busca da fatia 25 acha cards só no quadro aberto; para ac
 27. [x] Limpeza de antigos
 28. [x] Desligar tipos de notificação
 29. [x] Busca entre quadros
+30. [ ] Prévia de link
