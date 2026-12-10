@@ -609,6 +609,7 @@ Decisões de 09/12. A busca da fatia 25 acha cards só no quadro aberto; para ac
 - **Quem vê o quê:** a consulta junta `memberships` com o id de quem busca na própria SQL, como o `visibleTo` das notificações. Sem repositório nem cliente por workspace (regra do CLAUDE.md, que vale sobre a `tenant-scoped-repositories`).
   - A página chama `requireUser`. A rota do "Ver mais" usa `getCurrentUser`, com 401 sem sessão e `router.refresh()` no cliente, como a busca do quadro.
   - Quem sai de um workspace deixa de ver os cards dele no "Ver mais" seguinte.
+  - A checagem de sessão fica escrita na própria rota, como em todas as de `src/app/api`, sem um `withAuth` (decisão do João, 09/12): a `nextjs-protecting-route-handlers` sugere o wrapper, mas o CLAUDE.md só pede camada nova quando o código pedir.
 - **Primeira página no servidor, "Ver mais" por Route Handler:** a página faz a consulta direto pelo Prisma. O "Ver mais" chama `GET /api/search?q=&cursor=`, com `Cache-Control: private, no-store`, porque leitura chamada do cliente vai por Route Handler (fatia 25). Os cards novos se somam aos da tela, como no "Ver anteriores" das notificações.
 - **Cada resultado traz** o título, o workspace, o quadro e a coluna, e se o card está concluído. O link abre o card no quadro (`cardHref`). Sem trecho da descrição nem destaque, como na fatia 25: um card achado pela descrição aparece como os outros. Etiquetas, responsável e prazo ficam para o `craft` decidir.
 - **Consulta e índice:** a regra abaixo fica fixada antes de medir (`postgres-indexes-and-explain`).
@@ -621,7 +622,8 @@ Decisões de 09/12. A busca da fatia 25 acha cards só no quadro aberto; para ac
   - Uma palavra de 2 letras sem resultado leva 40 ms: o trigram não serve abaixo de 3 caracteres, e o Postgres percorre pelo id os cards de todos os workspaces. É o único caso que cresce com a tabela inteira; se passar do limite, a busca entre quadros passa a exigir 3 caracteres.
   - A migration reescreve a tabela `cards` e cria o índice sem `CONCURRENTLY`, então as escritas em cards esperam até ela terminar. Com a tabela pequena de hoje, a espera é curta.
   - A `card_search_text` é `IMMUTABLE`, mas depende das regras do `unaccent`. Se uma atualização do Postgres mudar essas regras, a coluna é regravada com `UPDATE cards SET title = title`. O mesmo vale para o `lower()`, que segue o locale do banco: trocar o locale ou a glibc também pede regravar a coluna.
-- O campo que leva a `/search` (na sidebar ou no início) é decisão do `craft`. A busca do quadro (fatia 25) não muda.
+  - O escape do `LIKE` vive no SQL do `textContainsWord` e não tem teste automático, porque o projeto não testa consultas (CLAUDE.md). Quem mudar essa função confere no app que `50%`, `plano_pro` e `pro!` acham o card e que `5_%` e `plano%pro` não acham.
+- O `craft` decidiu as entradas da `/search`: o campo "Buscar cards" no cabeçalho (a lupa no celular) e "Buscar" na barra lateral e na recolhida; os detalhes estão no `DESIGN.md`. A busca do quadro (fatia 25) passou a ler o `searchText` e a normalizar as palavras no SQL, sem mudar o que a tela mostra.
 - O código fica em `src/features/search/`: `server/` com a consulta e `components/` com a página.
 - As telas passam pelo `craft`: a página vazia, com resultados, sem resultado, carregando, o "Ver mais" carregando e com falha, e o campo de entrada, no desktop e no celular, nos dois temas.
 - **Ordem dos PRs na `release/slice-29`:**
@@ -668,4 +670,4 @@ Decisões de 09/12. A busca da fatia 25 acha cards só no quadro aberto; para ac
 26. [x] Notificações
 27. [x] Limpeza de antigos
 28. [x] Desligar tipos de notificação
-29. [ ] Busca entre quadros
+29. [x] Busca entre quadros
