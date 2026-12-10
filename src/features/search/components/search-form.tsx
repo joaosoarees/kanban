@@ -17,9 +17,15 @@ type SearchFormProps = {
 export function SearchForm({ initialText, invalid }: SearchFormProps) {
   const router = useRouter();
   const [text, setText] = useState(initialText);
+  const [shownInitialText, setShownInitialText] = useState(initialText);
   const [isPending, startTransition] = useTransition();
   const inputRef = useRef<HTMLInputElement>(null);
   const hintId = useId();
+
+  if (shownInitialText !== initialText) {
+    setShownInitialText(initialText);
+    setText(initialText);
+  }
 
   useEffect(() => {
     if (initialText === "") {

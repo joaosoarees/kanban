@@ -55,15 +55,11 @@ async function SearchArea({
   return (
     <>
       <SearchForm
-        key={`form:${text}`}
         initialText={text}
         invalid={!query.success && text.trim() !== ""}
       />
       {query.success ? (
-        <Suspense
-          key={`results:${query.data}`}
-          fallback={<SearchResultsSkeleton />}
-        >
+        <Suspense key={query.data} fallback={<SearchResultsSkeleton />}>
           <SearchResults text={query.data} />
         </Suspense>
       ) : (
