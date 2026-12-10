@@ -70,6 +70,13 @@ export function useSearchResults(text: string, firstPage: CardSearchPage) {
   const router = useRouter();
   const [page, setPage] = useState(firstPage);
   const [more, setMore] = useState<MoreStatus>("idle");
+  const [shownFirstPage, setShownFirstPage] = useState(firstPage);
+
+  if (shownFirstPage !== firstPage) {
+    setShownFirstPage(firstPage);
+    setPage(firstPage);
+    setMore("idle");
+  }
 
   return {
     cards: page.cards,
