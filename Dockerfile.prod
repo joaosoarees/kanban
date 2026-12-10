@@ -48,6 +48,7 @@ COPY prisma7.config.ts ./
 COPY prisma/schema.prisma ./prisma/
 RUN bunx prisma generate
 COPY --exclude=prisma/migrations --exclude=docker . .
+ARG APP_URL
 ENV NEXT_TELEMETRY_DISABLED=1
 RUN --mount=type=cache,id=kanban-next-cache,target=/app/.next/cache \
   mkdir -p public && bun run build

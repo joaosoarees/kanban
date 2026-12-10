@@ -10,14 +10,20 @@ import { SearchFailure } from "@/features/boards/components/search/search-failur
 import { requireBoard } from "@/features/boards/server/queries";
 import { getAssignableMembers } from "@/features/members/server/queries";
 import { can } from "@/features/workspaces/lib/permissions";
-import { requireMembership } from "@/features/workspaces/server/access";
+import {
+  findMembership,
+  requireMembership,
+} from "@/features/workspaces/server/access";
 import { requireUser } from "@/server/session";
 
 export async function generateMetadata({
   params,
 }: PageProps<"/w/[slug]/b/[boardId]">): Promise<Metadata> {
   const { slug, boardId } = await params;
-  const workspace = await requireMembership(slug);
+  const workspace = await findMembership(slug);
+  if (!workspace) {
+    return {};
+  }
   const board = await requireBoard(workspace.id, boardId);
   return { title: board.name };
 }

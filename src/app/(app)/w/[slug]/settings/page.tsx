@@ -3,14 +3,17 @@ import { redirect } from "next/navigation";
 import { DeleteWorkspace } from "@/features/workspaces/components/delete-workspace";
 import { RenameWorkspaceForm } from "@/features/workspaces/components/rename-workspace-form";
 import { can } from "@/features/workspaces/lib/permissions";
-import { requireMembership } from "@/features/workspaces/server/access";
+import {
+  findMembership,
+  requireMembership,
+} from "@/features/workspaces/server/access";
 
 export async function generateMetadata({
   params,
 }: PageProps<"/w/[slug]/settings">): Promise<Metadata> {
   const { slug } = await params;
-  const workspace = await requireMembership(slug);
-  return { title: `Configurações · ${workspace.name}` };
+  const workspace = await findMembership(slug);
+  return workspace ? { title: `Configurações · ${workspace.name}` } : {};
 }
 
 export default async function GeneralSettingsPage({

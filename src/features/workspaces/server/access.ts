@@ -13,7 +13,7 @@ import type { Prisma } from "@/generated/prisma/client";
 import { FORBIDDEN, type ActionError } from "@/lib/action-result";
 import { hasNoNul } from "@/lib/text";
 import { db } from "@/server/db";
-import { requireUser } from "@/server/session";
+import { getCurrentUser, requireUser } from "@/server/session";
 
 export const WORKSPACE_GONE: ActionError = {
   status: "error",
@@ -103,37 +103,47 @@ export async function recheckActor(
   return null;
 }
 
-export const requireMembership = cache(async (slug: string) => {
-  const user = await requireUser();
+export const findMembership = cache(
+  async (slug: string): Promise<WorkspaceSummary | null> => {
+    const user = await getCurrentUser();
+    if (!user || !hasNoNul(slug)) {
+      return null;
+    }
 
-  if (!hasNoNul(slug)) {
-    notFound();
-  }
-
-  const membership = await db.membership.findFirst({
-    where: { userId: user.id, workspace: { slug } },
-    select: {
-      role: true,
-      workspace: {
-        select: {
-          id: true,
-          name: true,
-          slug: true,
-          _count: { select: { memberships: true } },
+    const membership = await db.membership.findFirst({
+      where: { userId: user.id, workspace: { slug } },
+      select: {
+        role: true,
+        workspace: {
+          select: {
+            id: true,
+            name: true,
+            slug: true,
+            _count: { select: { memberships: true } },
+          },
         },
       },
-    },
-  });
-  if (!membership) {
+    });
+    if (!membership) {
+      return null;
+    }
+
+    const { workspace, role } = membership;
+    return {
+      id: workspace.id,
+      name: workspace.name,
+      slug: workspace.slug,
+      role,
+      memberCount: workspace._count.memberships,
+    };
+  },
+);
+
+export const requireMembership = cache(async (slug: string) => {
+  await requireUser();
+  const workspace = await findMembership(slug);
+  if (!workspace) {
     notFound();
   }
-
-  const { workspace, role } = membership;
-  return {
-    id: workspace.id,
-    name: workspace.name,
-    slug: workspace.slug,
-    role,
-    memberCount: workspace._count.memberships,
-  } satisfies WorkspaceSummary;
+  return workspace;
 });
