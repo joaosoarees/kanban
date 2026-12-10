@@ -84,9 +84,8 @@ export function useSearchResults(text: string, firstPage: CardSearchPage) {
       const next = await fetchSearchPage(text, cursor);
       if (next === "signed-out") {
         router.refresh();
-        return;
       }
-      if (next === null) {
+      if (next === null || next === "signed-out") {
         setMore("failed");
         return;
       }
