@@ -9,6 +9,7 @@ type EmptyStateProps = {
   headingLevel?: "h2" | "h3";
   action?: ReactNode;
   framed?: boolean;
+  className?: string;
 };
 
 export function EmptyState({
@@ -18,6 +19,7 @@ export function EmptyState({
   headingLevel: Heading = "h2",
   action,
   framed = true,
+  className,
 }: EmptyStateProps) {
   return (
     <div
@@ -26,6 +28,7 @@ export function EmptyState({
         framed
           ? "rounded-xl border border-dashed border-border-strong bg-card px-6 py-16"
           : "flex-1 justify-center px-10",
+        className,
       )}
     >
       <span className="mb-2 flex size-12 items-center justify-center rounded-xl bg-accent">

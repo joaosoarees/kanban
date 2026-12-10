@@ -1,6 +1,6 @@
 "use client";
 
-import { LayoutGrid, Settings, Users } from "lucide-react";
+import { LayoutGrid, Search, Settings, Users } from "lucide-react";
 import Link from "next/link";
 import type { ReactNode } from "react";
 import { LogoMark } from "@/components/logo";
@@ -16,6 +16,7 @@ import {
   WorkspaceSwitcher,
   type SwitcherWorkspace,
 } from "@/features/workspaces/components/workspace-switcher";
+import { SEARCH_PATH } from "@/features/search/lib/card-search";
 
 export type SidebarWorkspace = SwitcherWorkspace & {
   canManageBoards: boolean;
@@ -67,6 +68,14 @@ export function SidebarPanel({
           current={workspace}
           workspaces={workspaces}
           trigger="card"
+        />
+      </div>
+      <div className="shrink-0 px-2 pt-1.5">
+        <SidebarLink
+          href={SEARCH_PATH}
+          icon={Search}
+          label="Buscar"
+          current={false}
         />
       </div>
       <nav

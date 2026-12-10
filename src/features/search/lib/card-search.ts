@@ -3,6 +3,12 @@ import { boardSearchQuerySchema } from "@/features/boards/lib/board-search";
 
 export const CARD_SEARCH_PAGE_SIZE = 20;
 
+export const SEARCH_PATH = "/search";
+
+export function searchHref(text: string) {
+  return `${SEARCH_PATH}?${new URLSearchParams({ q: text }).toString()}`;
+}
+
 export const cardSearchPageSchema = z.object({
   q: boardSearchQuerySchema,
   cursor: z.uuid().optional(),

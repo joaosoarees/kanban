@@ -1,6 +1,6 @@
 "use client";
 
-import { LayoutGrid, Settings, Users } from "lucide-react";
+import { LayoutGrid, Search, Settings, Users } from "lucide-react";
 import Link from "next/link";
 import { useRef, useState, type ReactNode } from "react";
 import { LogoMark } from "@/components/logo";
@@ -28,6 +28,7 @@ import {
   TooltipTrigger,
 } from "@/components/ui/tooltip";
 import { UserMenu } from "@/components/user-menu";
+import { SEARCH_PATH } from "@/features/search/lib/card-search";
 import { WorkspaceSwitcher } from "@/features/workspaces/components/workspace-switcher";
 import { cn } from "@/lib/utils";
 
@@ -177,6 +178,9 @@ export function SidebarRail({
           trigger="tile"
         />
       </div>
+      <RailLink href={SEARCH_PATH} label="Buscar" current={false}>
+        <Search aria-hidden />
+      </RailLink>
       <RailBoards slug={workspace.slug} boards={boards} />
       <RailLink
         href={paths.members}
