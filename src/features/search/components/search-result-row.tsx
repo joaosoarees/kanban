@@ -36,12 +36,14 @@ export function SearchResultRow({ card }: { card: CardSearchResult }) {
             slug={card.workspace.slug}
             className="mr-1.5 inline-flex size-4 rounded-[4px] align-[-3px] text-[10px] sm:mr-0"
           />
-          <span className="sm:min-w-0 sm:truncate">
-            {card.workspace.name} · {card.board.name}
-          </span>
-          <span className="sm:shrink-0">
-            {" · "}
-            {card.column.name}
+          <span className="sm:flex sm:min-w-0">
+            <span className="sm:min-w-0 sm:truncate">
+              {card.workspace.name} · {card.board.name}
+            </span>
+            <span className="sm:shrink-0">
+              {" · "}
+              {card.column.name}
+            </span>
           </span>
         </span>
       </Link>
