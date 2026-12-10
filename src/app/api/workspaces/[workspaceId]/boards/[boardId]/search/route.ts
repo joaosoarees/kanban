@@ -1,7 +1,7 @@
 import type { NextRequest } from "next/server";
 import {
   boardSearchQuerySchema,
-  boardSearchWords,
+  serverSearchWords,
 } from "@/features/boards/lib/board-search";
 import { BOARD_GONE } from "@/features/boards/server/access";
 import { searchBoardCardIds } from "@/features/boards/server/search-queries";
@@ -52,7 +52,7 @@ export async function GET(
   const cardIds = await searchBoardCardIds(
     actor.workspaceId,
     boardId,
-    boardSearchWords(query.data),
+    serverSearchWords(query.data),
   );
   return cardIds
     ? reply({ status: "success", data: { cardIds } }, 200)

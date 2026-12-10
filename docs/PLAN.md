@@ -447,8 +447,8 @@ Decisões de 05/12. Os filtros da fatia 7 acham cards por etiqueta, responsável
 - **Descrições no servidor:** o quadro não carrega as descrições, que têm até 5.000 caracteres cada, e toda action que revalida o quadro mandaria todas de novo. Um `GET /api/workspaces/[workspaceId]/boards/[boardId]/search?q=` devolve só os ids dos cards do quadro que têm todas as palavras no título ou na descrição.
   - Segue as rotas de descrição, comentários e histórico: `getCurrentUser`, `loadActorFor`, 401 sem sessão, 404 sem acesso ou quadro inexistente e `Cache-Control: private, no-store`. O texto passa por um schema Zod (de 2 a 100 caracteres depois do `trim`).
   - Route Handler, não Server Action: é uma leitura, e as actions chamadas do cliente vão uma de cada vez.
-  - A consulta é um `$queryRaw` com cada palavra como parâmetro ligado, comparada por `LIKE` com `%`, `_` e `\` escapados, sobre `unaccent(lower(...))` do título e da descrição. A migration cria a extensão `unaccent`, que vem na imagem `postgres:18`. Ela é "trusted", mas ainda exige o privilégio `CREATE` no banco: o PR da rota confere que o usuário das migrations em produção o tem, antes do deploy.
-  - Sem índice novo (decisão de 05/12): a consulta separa primeiro os cards do quadro numa CTE `MATERIALIZED`, normaliza o texto de cada um uma vez e só então compara as palavras. O tempo depende só do tamanho do quadro.
+  - A consulta é um `$queryRaw` com cada palavra como parâmetro ligado, comparada por `LIKE` sobre `unaccent(lower(...))` do título e da descrição. Desde 09/12 a palavra vai como foi digitada: o Postgres a normaliza com o mesmo `unaccent(lower(...))` do texto e só então escapa `%`, `_` e `!` para o `ESCAPE '!'` (`textContainsWord`, em `features/boards/server/search-sql.ts`). Antes, o JS tirava os acentos e escapava: o `unaccent` ainda trocava `＿` e `％` por curingas, e palavras como "Мой" nunca casavam com o texto (achados S29-06 e S29-07). A migration cria a extensão `unaccent`, que vem na imagem `postgres:18`. Ela é "trusted", mas ainda exige o privilégio `CREATE` no banco: o PR da rota confere que o usuário das migrations em produção o tem, antes do deploy.
+  - Sem índice novo (decisão de 05/12): a consulta separa primeiro os cards do quadro numa CTE `MATERIALIZED`, normaliza o texto de cada um uma vez e só então compara as palavras. Desde a fatia 29, a CTE lê o `searchText` já gravado. O tempo depende só do tamanho do quadro.
   - Medido em 05/12, num quadro com 2.000 cards de cerca de 2.500 caracteres e outros 18.000 cards fora dele, com as palavras como parâmetros: de 51 a 62 ms para palavras raras, comuns ou curtas.
   - A consulta sem a CTE levava 470 ms: o Postgres não estima o `unaccent(...) LIKE` e varria a tabela inteira antes de filtrar pelo quadro.
   - Um índice GIN trigram (`pg_trgm`, com função `IMMUTABLE` sobre o `unaccent`) dava de 3 a 23 ms para palavras raras. Com uma palavra comum, porém, devolvia cards de todos os quadros e passava de 500 ms, mesmo composto com a coluna (`btree_gin`). Uma coluna normalizada gravada varria a tabela toda (cerca de 40 ms) e ficaria fora do schema do Prisma. Ficou sem índice; se algum quadro pesar, o índice entra numa migration própria.
@@ -596,6 +596,42 @@ NotificationMute (userId, topic)
   @@id([userId, topic]), user onDelete: Cascade
 ```
 
+## Busca entre quadros (fatia 29)
+
+Decisões de 09/12. A busca da fatia 25 acha cards só no quadro aberto; para achar um card sem saber onde ele está, é preciso abrir quadro por quadro.
+
+- **Em todos os workspaces (decisão do João):** uma página `/search`, fora dos workspaces, como a `/account`, que acha cards em todo quadro de todo workspace em que a pessoa é membro, com qualquer papel.
+- **Título e descrição (decisão do João):** a mesma regra da fatia 25. A comparação ignora maiúsculas e acentos (`unaccent(lower(...))`), o texto é quebrado em palavras e o card precisa ter todas, de 2 a 100 caracteres. O schema de `features/boards/lib/board-search.ts` e o `textContainsWord` de `features/boards/server/search-sql.ts` são reaproveitados, sem cópia. As palavras vão para o banco como foram digitadas (`serverSearchWords`), e o Postgres as normaliza como a coluna.
+- **Texto na URL (decisão do João):** `/search?q=`. Recarregar, voltar e mandar o link mostram a mesma busca, ao contrário da fatia 25, em que a busca só filtrava a tela já aberta. A página lê o `searchParams` dentro de um `<Suspense>`. Sem `q` ela mostra só o campo; com um `q` fora da regra, o campo com o texto e o aviso de 2 a 100 caracteres, sem consultar o banco.
+- **20 por vez, mais novos primeiro (decisão do João):** a ordem é o `id` do card, um uuidv7 que segue a criação, sem coluna nova (um `updatedAt` mudaria toda gravação de card).
+  - A consulta pede 21 para saber se há mais. "Ver mais" pede os próximos 20 com o id do último card recebido como cursor (`card.id < cursor`, `ORDER BY card.id DESC`), validado com `z.uuid()`.
+  - Um card criado durante a leitura não entra nas páginas seguintes, só numa busca nova; um card apagado não faz pular nenhum.
+- **Quem vê o quê:** a consulta junta `memberships` com o id de quem busca na própria SQL, como o `visibleTo` das notificações. Sem repositório nem cliente por workspace (regra do CLAUDE.md, que vale sobre a `tenant-scoped-repositories`).
+  - A página chama `requireUser`. A rota do "Ver mais" usa `getCurrentUser`, com 401 sem sessão e `router.refresh()` no cliente, como a busca do quadro.
+  - Quem sai de um workspace deixa de ver os cards dele no "Ver mais" seguinte.
+- **Primeira página no servidor, "Ver mais" por Route Handler:** a página faz a consulta direto pelo Prisma. O "Ver mais" chama `GET /api/search?q=&cursor=`, com `Cache-Control: private, no-store`, porque leitura chamada do cliente vai por Route Handler (fatia 25). Os cards novos se somam aos da tela, como no "Ver anteriores" das notificações.
+- **Cada resultado traz** o título, o workspace, o quadro e a coluna, e se o card está concluído. O link abre o card no quadro (`cardHref`). Sem trecho da descrição nem destaque, como na fatia 25: um card achado pela descrição aparece como os outros. Etiquetas, responsável e prazo ficam para o `craft` decidir.
+- **Consulta e índice:** a regra abaixo fica fixada antes de medir (`postgres-indexes-and-explain`).
+  - **Coluna gerada com índice trigram (decisão do João, 09/12):** o card guarda o título e a descrição já normalizados numa coluna `searchText`, `GENERATED ALWAYS AS (card_search_text(title, description)) STORED`. A função `card_search_text` é `IMMUTABLE` e chama o `unaccent` com o dicionário explícito. Um índice GIN `gin_trgm_ops` (`pg_trgm`) responde ao `LIKE '%palavra%'`. A consulta junta cards, colunas, quadros, workspaces e as memberships de quem busca, compara as palavras com o `searchText` e termina em `ORDER BY id DESC LIMIT 21`.
+  - No Prisma, o campo é `@ignore` com `@default(dbgenerated(...))` e o índice é `@@index(..., type: Gin)`: o `migrate diff` não vê diferença e o código não grava na coluna. Se a expressão mudar, a migration é escrita à mão, porque o Prisma trata a coluna como um default comum.
+  - A função não pode ser `STRICT`: com ela, todo card sem descrição ficava com `searchText` nulo.
+  - Medida no PR da consulta com `EXPLAIN (ANALYZE, BUFFERS)`, numa pessoa com 5 workspaces e 10.000 cards de cerca de 2.500 caracteres neles, mais 20.000 cards em workspaces de que ela não é membro: palavras raras, comuns e curtas, na primeira página e numa página funda.
+  - Limite: 150 ms na mediana de 5 execuções, em cada caso. Se passar, fica sem índice, como na fatia 25. Se não passar, o mesmo PR mede a consulta sem `MATERIALIZED` (que pode parar nos primeiros 21) e um índice GIN trigram (`pg_trgm`) sobre o texto normalizado, e entra só o que ficar abaixo do limite em todos os casos. Se nada ficar, volta para o João antes do PR das telas.
+  - Medido em 09/12 (mediana de 5): a CTE `MATERIALIZED` levou de 180 a 188 ms; sem `MATERIALIZED`, de 161 a 165 ms; o trigram sobre a expressão, de 0,2 a 0,9 ms com palavras raras, mas 317 ms com uma palavra comum, porque reconfere 15.000 cards rodando o `unaccent` de novo. Nenhum passou, e o João escolheu a coluna gerada: 25 ms com palavra comum, menos de 1 ms com palavra rara ou sem resultado, e 52 ms com uma palavra presente em todos os cards. O índice ocupa 5,8 MB para 30.000 cards, e uma atualização de 1.000 cards levou 150 ms.
+  - Uma palavra de 2 letras sem resultado leva 40 ms: o trigram não serve abaixo de 3 caracteres, e o Postgres percorre pelo id os cards de todos os workspaces. É o único caso que cresce com a tabela inteira; se passar do limite, a busca entre quadros passa a exigir 3 caracteres.
+  - A migration reescreve a tabela `cards` e cria o índice sem `CONCURRENTLY`, então as escritas em cards esperam até ela terminar. Com a tabela pequena de hoje, a espera é curta.
+  - A `card_search_text` é `IMMUTABLE`, mas depende das regras do `unaccent`. Se uma atualização do Postgres mudar essas regras, a coluna é regravada com `UPDATE cards SET title = title`. O mesmo vale para o `lower()`, que segue o locale do banco: trocar o locale ou a glibc também pede regravar a coluna.
+- O campo que leva a `/search` (na sidebar ou no início) é decisão do `craft`. A busca do quadro (fatia 25) não muda.
+- O código fica em `src/features/search/`: `server/` com a consulta e `components/` com a página.
+- As telas passam pelo `craft`: a página vazia, com resultados, sem resultado, carregando, o "Ver mais" carregando e com falha, e o campo de entrada, no desktop e no celular, nos dois temas.
+- **Ordem dos PRs na `release/slice-29`:**
+  1. Este plano.
+  2. A consulta com a medição no PR, a migration da coluna `searchText` com o índice trigram e a rota `GET /api/search`.
+  3. As telas, depois do `craft` e da aprovação do João.
+  4. A auditoria da release contra as skills.
+  5. A release vai para a `main`.
+- Skills: `postgres-indexes-and-explain` (limite fixado antes de medir, índice só se a medida pedir), `sql-cursor-pagination` (cursor no id, `limit + 1`, sem `where` na primeira página), `prisma-raw-sql` (palavras e cursor como parâmetros ligados), `nextjs-app-router-routing` (`/search` fora dos workspaces, `searchParams` como Promise), `nextjs-loading-and-streaming` (o `searchParams` lido dentro do `<Suspense>`), `nextjs-route-handlers` (o "Ver mais" sem cache), `tenant-scoped-repositories` (o filtro de membership na consulta; o formato de repositório não entra), `craft`.
+
 ## Processo
 
 - Commits pequenos, um assunto por commit.
@@ -632,3 +668,4 @@ NotificationMute (userId, topic)
 26. [x] Notificações
 27. [x] Limpeza de antigos
 28. [x] Desligar tipos de notificação
+29. [ ] Busca entre quadros

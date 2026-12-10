@@ -3,14 +3,15 @@ import type { ReactNode } from "react";
 import { LogoMark } from "@/components/logo";
 import { UserMenu } from "@/components/user-menu";
 import { NotificationBell } from "@/features/notifications/components/notification-bell";
+import { HeaderSearch } from "@/features/search/components/header-search";
 import { requireUser } from "@/server/session";
 
 function HeaderFrame({ actions }: { actions?: ReactNode }) {
   return (
-    <header className="flex h-14 items-center justify-between gap-3 border-b bg-card px-3 sm:px-6">
+    <header className="group/header flex h-14 items-center justify-between gap-3 border-b bg-card px-3 sm:px-6">
       <nav
         aria-label="Navegação principal"
-        className="flex min-w-0 items-center gap-2"
+        className="flex min-w-0 items-center gap-2 max-md:group-has-[[data-search-open]]/header:hidden"
       >
         <Link
           href="/"
@@ -34,7 +35,8 @@ export async function AppHeader() {
   return (
     <HeaderFrame
       actions={
-        <div className="flex shrink-0 items-center gap-2">
+        <div className="flex min-w-0 flex-1 items-center justify-end gap-2">
+          <HeaderSearch />
           <NotificationBell />
           <UserMenu name={user.name} email={user.email} />
         </div>
