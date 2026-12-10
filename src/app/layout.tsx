@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import { Geist, Geist_Mono } from "next/font/google";
 import { ThemeProvider } from "@/components/theme-provider";
 import { Toaster } from "@/components/ui/sonner";
+import { appUrl } from "@/server/app-url";
 import "./globals.css";
 
 const geistSans = Geist({
@@ -15,8 +16,11 @@ const geistMono = Geist_Mono({
 });
 
 export const metadata: Metadata = {
+  metadataBase: new URL(appUrl("/")),
   title: { default: "Kanbanary", template: "%s · Kanbanary" },
   description: "Quadros, colunas e cards para times pequenos",
+  openGraph: { siteName: "Kanbanary", type: "website", locale: "pt_BR" },
+  twitter: { card: "summary_large_image" },
 };
 
 export default function RootLayout({ children }: LayoutProps<"/">) {

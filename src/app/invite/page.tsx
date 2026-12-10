@@ -5,7 +5,10 @@ import { InviteLoader } from "@/features/members/components/invite-loader";
 import { InviteSkeleton } from "@/features/members/components/invite-skeleton";
 import { getCurrentUser } from "@/server/session";
 
-export const metadata: Metadata = { title: "Convite" };
+export const metadata: Metadata = {
+  title: "Convite",
+  description: "Um convite para entrar num workspace do Kanbanary.",
+};
 
 export default function InvitePage() {
   return (

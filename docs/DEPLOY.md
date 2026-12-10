@@ -44,14 +44,14 @@ Mudanças no `compose.prod.yaml` não entram pelo CI. Depois do merge, faça o r
 
 ## Variáveis
 
-Na Application, todas só de runtime, para não virarem build args:
+Na Application, todas só de runtime, para não virarem build args, menos o `APP_URL`, marcado também como variável de build: o layout raiz é pré-renderizado no build e tira dele o endereço das prévias de link. Ele não é segredo, e sem ele o build falha.
 
 | Variável                                                     | Origem                                                                                                  |
 | ------------------------------------------------------------ | ------------------------------------------------------------------------------------------------------- |
 | `DATABASE_URL`                                               | `postgresql://kanban:<SERVICE_PASSWORD_POSTGRES>@kanban-postgres:5432/kanban?schema=public`             |
 | `SESSION_SECRET`                                             | `openssl rand -base64 32`; trocar derruba todas as sessões                                              |
 | `EMAIL_CODE_SECRET`                                          | `openssl rand -base64 32`; chave do HMAC dos códigos por e-mail; trocar invalida os códigos já enviados |
-| `APP_URL`                                                    | o endereço público, usado nos links dos e-mails                                                         |
+| `APP_URL`                                                    | o endereço público, usado nos links dos e-mails e nas prévias de link; runtime e build                  |
 | `MAIL_FROM`                                                  | remetente dos e-mails do app, num endereço do domínio verificado no SES                                 |
 | `AWS_REGION`                                                 | `sa-east-1`                                                                                             |
 | `AWS_ACCESS_KEY_ID`, `AWS_SECRET_ACCESS_KEY`                 | chave do usuário IAM `kanban-mailer`, só com `ses:SendRawEmail` na identidade do domínio em `sa-east-1` |
@@ -77,6 +77,8 @@ No GitHub, no environment `production`:
 | `COOLIFY_URL`      | variable                                              |
 | `COOLIFY_APP_UUID` | variable, o uuid da Application                       |
 | `APP_URL`          | variable                                              |
+
+Os jobs `build` e `image` do CI não leem esse environment: buildam com `APP_URL=http://localhost:3000`, porque as imagens deles não vão para produção. A de produção é a que o Coolify builda com o `APP_URL` real.
 
 ## Bucket dos anexos
 

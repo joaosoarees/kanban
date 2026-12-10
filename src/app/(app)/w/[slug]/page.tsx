@@ -3,14 +3,17 @@ import { BoardsSection } from "@/features/boards/components/board/boards-section
 import { RoleBadge } from "@/features/workspaces/components/role-badge";
 import { WorkspaceTile } from "@/features/workspaces/components/workspace-tile";
 import { can } from "@/features/workspaces/lib/permissions";
-import { requireMembership } from "@/features/workspaces/server/access";
+import {
+  findMembership,
+  requireMembership,
+} from "@/features/workspaces/server/access";
 
 export async function generateMetadata({
   params,
 }: PageProps<"/w/[slug]">): Promise<Metadata> {
   const { slug } = await params;
-  const workspace = await requireMembership(slug);
-  return { title: workspace.name };
+  const workspace = await findMembership(slug);
+  return workspace ? { title: workspace.name } : {};
 }
 
 export default async function WorkspacePage({

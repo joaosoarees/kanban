@@ -55,6 +55,8 @@ jobs:
           key: next-${{ runner.os }}-${{ hashFiles('bun.lock') }}-${{ hashFiles('src/**', 'next.config.*', 'tsconfig.json') }}
           restore-keys: next-${{ runner.os }}-${{ hashFiles('bun.lock') }}-
       - run: bun run build
+        env:
+          APP_URL: http://localhost:3000
       - uses: ./.github/actions/budget
         with:
           seconds: 45
@@ -76,6 +78,7 @@ jobs:
           context: .
           file: Dockerfile.prod
           target: runner
+          build-args: APP_URL=http://localhost:3000
       - uses: ./.github/actions/budget
         with:
           seconds: 80
