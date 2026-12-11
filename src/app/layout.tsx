@@ -23,6 +23,11 @@ export const metadata: Metadata = {
   description: "Quadros, colunas e cards para times pequenos",
   openGraph: { siteName: "Kanbanary", type: "website", locale: "pt_BR" },
   twitter: { card: "summary_large_image" },
+  appleWebApp: {
+    capable: true,
+    title: "Kanbanary",
+    statusBarStyle: "default",
+  },
 };
 
 export const viewport: Viewport = {
