@@ -3,6 +3,7 @@ import { Geist, Geist_Mono } from "next/font/google";
 import { ThemeColor } from "@/components/theme-color";
 import { ThemeProvider } from "@/components/theme-provider";
 import { Toaster } from "@/components/ui/sonner";
+import { SITE_DESCRIPTION, SITE_NAME } from "@/lib/site";
 import { THEME_COLORS } from "@/lib/theme-colors";
 import { appUrl } from "@/server/app-url";
 import "./globals.css";
@@ -19,13 +20,13 @@ const geistMono = Geist_Mono({
 
 export const metadata: Metadata = {
   metadataBase: new URL(appUrl("/")),
-  title: { default: "Kanbanary", template: "%s · Kanbanary" },
-  description: "Quadros, colunas e cards para times pequenos",
-  openGraph: { siteName: "Kanbanary", type: "website", locale: "pt_BR" },
+  title: { default: SITE_NAME, template: `%s · ${SITE_NAME}` },
+  description: SITE_DESCRIPTION,
+  openGraph: { siteName: SITE_NAME, type: "website", locale: "pt_BR" },
   twitter: { card: "summary_large_image" },
   appleWebApp: {
     capable: true,
-    title: "Kanbanary",
+    title: SITE_NAME,
     statusBarStyle: "default",
   },
 };

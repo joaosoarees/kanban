@@ -1,12 +1,13 @@
 import type { MetadataRoute } from "next";
+import { SITE_DESCRIPTION, SITE_NAME } from "@/lib/site";
 import { THEME_COLORS } from "@/lib/theme-colors";
 
 export default function manifest(): MetadataRoute.Manifest {
   return {
     id: "/",
-    name: "Kanbanary",
-    short_name: "Kanbanary",
-    description: "Quadros, colunas e cards para times pequenos",
+    name: SITE_NAME,
+    short_name: SITE_NAME,
+    description: SITE_DESCRIPTION,
     lang: "pt-BR",
     start_url: "/",
     scope: "/",
