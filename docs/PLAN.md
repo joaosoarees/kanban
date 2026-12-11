@@ -663,9 +663,11 @@ Decisões de 11/12. A fatia 30 adiou o manifest de PWA. Hoje o Kanbanary só abr
 - **Instalável, sem modo offline (decisão do João):** um `src/app/manifest.ts` (`MetadataRoute.Manifest`) com nome e `short_name` "Kanbanary", a descrição do site, `id`, `start_url` e `scope` em `/`, `display: "standalone"` e `lang: "pt-BR"`. O guia de PWA do Next pede só o manifest e HTTPS para o navegador oferecer a instalação: sem service worker, sem cache offline e sem push.
   - O `/` é "Seus workspaces"; sem sessão, a página leva ao login como hoje. O manifest e os ícones são públicos: o projeto não tem `proxy.ts`, e o `public/` não passa por checagem de sessão.
   - Links de e-mail (convite, código, redefinir senha) continuam abrindo no navegador. O app instalado não captura links.
+  - Feito assim: o nome e a descrição do site ficam em `src/lib/site.ts`, lidos pelo `metadata` do layout raiz e pelo `manifest.ts`, para o app instalado e as abas dizerem a mesma coisa.
 - **Sem botão de instalar (decisão do João):** a instalação fica com o convite do próprio navegador (barra de endereço ou menu no Chrome, Edge e Android; Compartilhar › Adicionar à Tela de Início no iPhone). O guia do Next desaconselha um botão próprio com `beforeinstallprompt`, que não funciona no Safari. Nada novo na interface.
 - **Ícones em PNG desenhados no `craft` (decisão do João):** `public/icons/` com 192×192 e 512×512 (`purpose: "any"`) e 512×512 `maskable`, com a marca de barras do `icon.svg` e do `apple-icon.png`. O maskable enche o quadrado de indigo e mantém as barras dentro do círculo central de 80%, que o Android pode cortar em círculo ou em quadrado arredondado. Eles são desenhados no canvas da fatia, esperam a aprovação do João e só então viram arquivos.
 - **iPhone:** `appleWebApp` no layout raiz (`capable`, título "Kanbanary", barra de status `default`). O `apple-icon.png` de 180×180 que já existe vira o ícone da tela de início.
+  - Conferido pelo João depois do deploy: com a barra de status `default`, o app instalado no iPhone acompanha o tema escuro.
 - **A cor da barra segue o tema (decisão do João):** a barra de título do app no desktop e a barra de status no celular usam a cor do cabeçalho (`--card`): `#ffffff` no claro e `#232328` no escuro.
   - `export const viewport` no layout raiz com dois `themeColor`, um para `(prefers-color-scheme: light)` e outro para `dark`: a primeira pintura já sai na cor do tema do sistema.
   - Quem escolhe claro ou escuro no menu do usuário foge do tema do sistema, e o `next-themes` não mexe no `theme-color`. Um componente cliente no layout raiz lê o `resolvedTheme` e grava a cor nas duas tags num `useEffect` (`react-effects`: a tag não é pintada pela página, então não precisa de `useLayoutEffect`). É um `'use client'` que não renderiza nada (`nextjs-server-and-client-components`: o efeito só roda no navegador, onde o `document` existe; o layout raiz continua Server Component).
@@ -720,4 +722,4 @@ Decisões de 11/12. A fatia 30 adiou o manifest de PWA. Hoje o Kanbanary só abr
 28. [x] Desligar tipos de notificação
 29. [x] Busca entre quadros
 30. [x] Prévia de link
-31. [ ] Instalar como app
+31. [x] Instalar como app
