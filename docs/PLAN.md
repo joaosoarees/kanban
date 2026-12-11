@@ -666,11 +666,13 @@ Decisões de 11/12. A fatia 30 adiou o manifest de PWA. Hoje o Kanbanary só abr
 - **Sem botão de instalar (decisão do João):** a instalação fica com o convite do próprio navegador (barra de endereço ou menu no Chrome, Edge e Android; Compartilhar › Adicionar à Tela de Início no iPhone). O guia do Next desaconselha um botão próprio com `beforeinstallprompt`, que não funciona no Safari. Nada novo na interface.
 - **Ícones em PNG desenhados no `craft` (decisão do João):** `public/icons/` com 192×192 e 512×512 (`purpose: "any"`) e 512×512 `maskable`, com a marca de barras do `icon.svg` e do `apple-icon.png`. O maskable enche o quadrado de indigo e mantém as barras dentro do círculo central de 80%, que o Android pode cortar em círculo ou em quadrado arredondado. Eles são desenhados no canvas da fatia, esperam a aprovação do João e só então viram arquivos.
 - **iPhone:** `appleWebApp` no layout raiz (`capable`, título "Kanbanary", barra de status `default`). O `apple-icon.png` de 180×180 que já existe vira o ícone da tela de início.
+  - Conferido pelo João depois do deploy: com a barra de status `default`, o app instalado no iPhone acompanha o tema escuro.
 - **A cor da barra segue o tema (decisão do João):** a barra de título do app no desktop e a barra de status no celular usam a cor do cabeçalho (`--card`): `#ffffff` no claro e `#232328` no escuro.
   - `export const viewport` no layout raiz com dois `themeColor`, um para `(prefers-color-scheme: light)` e outro para `dark`: a primeira pintura já sai na cor do tema do sistema.
   - Quem escolhe claro ou escuro no menu do usuário foge do tema do sistema, e o `next-themes` não mexe no `theme-color`. Um componente cliente no layout raiz lê o `resolvedTheme` e grava a cor nas duas tags num `useEffect` (`react-effects`: a tag não é pintada pela página, então não precisa de `useLayoutEffect`). É um `'use client'` que não renderiza nada (`nextjs-server-and-client-components`: o efeito só roda no navegador, onde o `document` existe; o layout raiz continua Server Component).
   - A cada navegação por `Link` o Next troca as duas tags por elementos novos, com as cores do `viewport`, e o efeito não roda de novo, porque o tema não mudou (visto no navegador). Por isso o mesmo efeito observa o `<head>` com um `MutationObserver` e repinta as tags que entram; a limpeza desliga o observador. As tags do `viewport` ficam no `<head>` também nas páginas com `generateMetadata`, porque só a metadata é transmitida depois.
   - As duas cores ficam em `src/lib/theme-colors.ts`, lidas pelo `viewport` e pelo componente: o `viewport` não lê variável CSS, então elas espelham o `--card` e mudam junto com ele.
+  - Feito assim: o nome e a descrição do site ficam em `src/lib/site.ts`, lidos pelo `metadata` do layout raiz e pelo `manifest.ts`, para o app instalado e as abas dizerem a mesma coisa.
   - Limitação aceita: quem escolheu um tema diferente do sistema vê a barra na cor do sistema por um instante, até a hidratação rodar o efeito. O `next-themes` troca a classe antes da pintura, mas não a tag.
   - O manifest leva `theme_color` e `background_color` em `#ffffff`, as cores da tela de abertura no Android, que aceita um valor só: quem usa o tema escuro vê um instante de branco ao abrir o app.
 - **Conferência:** o `/manifest.webmanifest` e os três PNG respondem 200 com o tipo certo na imagem de produção; o `<link rel="manifest">`, o `theme-color` e as tags do `appleWebApp` aparecem no `<head>`; no Chrome, o `beforeinstallprompt` dispara (o app é instalável) e a cor da barra troca ao mudar o tema no menu e continua a escolhida depois de navegar por um `Link` para outra página. Depois do deploy, o João instala no celular.
@@ -720,4 +722,4 @@ Decisões de 11/12. A fatia 30 adiou o manifest de PWA. Hoje o Kanbanary só abr
 28. [x] Desligar tipos de notificação
 29. [x] Busca entre quadros
 30. [x] Prévia de link
-31. [ ] Instalar como app
+31. [x] Instalar como app
