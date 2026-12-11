@@ -214,6 +214,7 @@ Nunca parecer: painel SaaS genérico, corporativo pesado (Jira/ERP), infantil (n
 - 2026-12-10 — Prévia de link desenhada no canvas da fatia 30 (https://claude.ai/artifact/XmwydMAa6apyFP4M5LCZx4, 30.1 a imagem e 30.2 como ela aparece), aprovada. Uma imagem só, de 1200×630, para todos os links, sem nome de workspace nem de quadro.
 - 2026-12-10 — A imagem é o painel indigo do login: fundo da marca, a marca de barras invertida (quadrado branco, barras indigo) e "Kanbanary" em Geist 84px/600, a frase "Quadros, colunas e cards / para times pequenos" em 36px/500 em duas linhas, e as três colunas do quadro de exemplo do login cortadas pela borda de baixo. Marca, nome e frase ficam no centro, para caber no corte quadrado de 630×630 do WhatsApp e do iMessage; na miniatura de 120px, marca e nome ainda se leem e a frase vira textura.
 - 2026-12-10 — No código (`src/app/opengraph-image.tsx`), as cores `oklch` das etiquetas e dos avatares vão em hexadecimal, porque o `ImageResponse` não entende `oklch`, e o Geist 500 e 600 vem de `src/assets/fonts`, porque o `next/og` traz só o 400. Os cards concluídos saem em 500, e não em 400, já que só esses dois pesos estão carregados. Texto alternativo: "Kanbanary: quadros, colunas e cards para times pequenos."
+- 2026-12-11 — A barra do navegador e do app instalado segue o tema: `#ffffff` no claro e `#232328` no escuro, as cores do cabeçalho (`--card`). O `viewport` do Next não lê variável CSS, então `src/lib/theme-colors.ts` espelha o `--card`; quem mudar o `--card` muda os dois.
 
 ## Perguntas abertas
 
