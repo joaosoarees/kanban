@@ -9,6 +9,7 @@ import {
   NOTIFICATION_PAGE_SIZE,
   notificationRetentionCutoffs,
   parseNotification,
+  toListedEntry,
   type NotificationPage,
 } from "@/features/notifications/lib/notification";
 import { isTopicMuted } from "@/features/notifications/server/notify";
@@ -135,7 +136,7 @@ export async function getNotifications(
         return [
           {
             id,
-            entry,
+            entry: toListedEntry(entry),
             dueOn: isoDateOf(dueOn),
             read: readAt !== null,
             createdAt: createdAt.toISOString(),

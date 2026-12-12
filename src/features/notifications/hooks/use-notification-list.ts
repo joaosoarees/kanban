@@ -3,7 +3,7 @@
 import { useEffect, useRef, useState } from "react";
 import * as z from "zod";
 import {
-  notificationSchema,
+  listedNotificationSchema,
   type NotificationPage,
 } from "@/features/notifications/lib/notification";
 import { isGroupableType } from "@/features/notifications/lib/notification-group";
@@ -20,7 +20,7 @@ const MARK_FAILED = "Não foi possível marcar. Tente de novo.";
 
 const itemSchema = z.object({
   id: z.string(),
-  entry: notificationSchema,
+  entry: listedNotificationSchema,
   dueOn: z.string().nullable(),
   read: z.boolean(),
   createdAt: z.string(),

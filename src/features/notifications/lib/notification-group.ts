@@ -1,6 +1,7 @@
 import {
   GROUP_EVENT_LIMIT,
   type GroupedEvent,
+  type ListedNotificationEntry,
   type NotificationEntry,
 } from "@/features/notifications/lib/notification";
 
@@ -18,15 +19,20 @@ export type GroupableEntry = Extract<
   { type: GroupableType }
 >;
 
+export type ListedGroupableEntry = Extract<
+  ListedNotificationEntry,
+  { type: GroupableType }
+>;
+
 type StampedEntry = { entry: GroupableEntry; at: Date };
 
 export function isGroupableType(type: string): type is GroupableType {
   return (GROUPABLE_TYPES as readonly string[]).includes(type);
 }
 
-export function isGroupableEntry(
-  entry: NotificationEntry,
-): entry is GroupableEntry {
+export function isGroupableEntry<Entry extends { type: string }>(
+  entry: Entry,
+): entry is Extract<Entry, { type: GroupableType }> {
   return isGroupableType(entry.type);
 }
 

@@ -33,27 +33,43 @@ const groupedEventSchema = z.discriminatedUnion("type", [
   completionChanged.extend({ at }),
 ]);
 
-const group = z
+const groupSummary = {
+  count: z.number().int().min(2),
+  actorNames: z.array(actorName).min(1),
+};
+
+const storedGroup = z
   .object({
-    count: z.number().int().min(2),
-    actorNames: z.array(actorName).min(1),
+    ...groupSummary,
     events: z.array(groupedEventSchema).min(1).max(GROUP_EVENT_LIMIT),
   })
   .optional();
 
-export const notificationSchema = z.discriminatedUnion("type", [
-  z.object({ type: z.literal("ASSIGNED"), actorName }),
-  commented.extend({ group }),
-  cardMoved.extend({ group }),
-  dueChanged.extend({ group }),
-  completionChanged.extend({ group }),
-  z.object({ type: z.literal("DUE_TOMORROW") }),
-  z.object({ type: z.literal("DUE_TODAY"), overdue: z.boolean() }),
-]);
+const listedGroup = z.object(groupSummary).optional();
+
+function entrySchema<Group extends typeof storedGroup | typeof listedGroup>(
+  group: Group,
+) {
+  return z.discriminatedUnion("type", [
+    z.object({ type: z.literal("ASSIGNED"), actorName }),
+    commented.extend({ group }),
+    cardMoved.extend({ group }),
+    dueChanged.extend({ group }),
+    completionChanged.extend({ group }),
+    z.object({ type: z.literal("DUE_TOMORROW") }),
+    z.object({ type: z.literal("DUE_TODAY"), overdue: z.boolean() }),
+  ]);
+}
+
+export const notificationSchema = entrySchema(storedGroup);
+
+export const listedNotificationSchema = entrySchema(listedGroup);
 
 export type GroupedEvent = z.infer<typeof groupedEventSchema>;
 
 export type NotificationEntry = z.infer<typeof notificationSchema>;
+
+export type ListedNotificationEntry = z.infer<typeof listedNotificationSchema>;
 
 type ActorEntry = Extract<NotificationEntry, { actorName: string }>;
 
@@ -82,7 +98,7 @@ export const notificationPageSchema = z.object({
 
 export type NotificationItem = {
   id: string;
-  entry: NotificationEntry;
+  entry: ListedNotificationEntry;
   dueOn: string | null;
   read: boolean;
   createdAt: string;
@@ -105,4 +121,14 @@ export function parseNotification(type: string, data: unknown) {
   }
   const entry = notificationSchema.safeParse({ ...fields.data, type });
   return entry.success ? entry.data : null;
+}
+
+export function toListedEntry(
+  entry: NotificationEntry,
+): ListedNotificationEntry {
+  if (!("group" in entry) || entry.group === undefined) {
+    return entry;
+  }
+  const { events: _events, ...summary } = entry.group;
+  return { ...entry, group: summary };
 }
