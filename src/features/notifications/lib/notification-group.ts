@@ -24,6 +24,12 @@ export function isGroupableType(type: string): type is GroupableType {
   return (GROUPABLE_TYPES as readonly string[]).includes(type);
 }
 
+export function isGroupableEntry(
+  entry: NotificationEntry,
+): entry is GroupableEntry {
+  return isGroupableType(entry.type);
+}
+
 function eventOf({ entry, at }: StampedEntry): GroupedEvent {
   const { group: _group, ...change } = entry;
   return { ...change, at: at.toISOString() };
