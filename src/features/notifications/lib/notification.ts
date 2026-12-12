@@ -3,37 +3,79 @@ import * as z from "zod";
 const actorName = z.string();
 const isoDate = z.iso.date().nullable();
 
-export const notificationSchema = z.discriminatedUnion("type", [
-  z.object({ type: z.literal("ASSIGNED"), actorName }),
-  z.object({ type: z.literal("COMMENTED"), actorName }),
-  z.object({
-    type: z.literal("CARD_MOVED"),
-    actorName,
-    from: z.string(),
-    to: z.string(),
-  }),
-  z.object({
-    type: z.literal("DUE_CHANGED"),
-    actorName,
-    from: isoDate,
-    to: isoDate,
-  }),
-  z.object({
-    type: z.literal("COMPLETION_CHANGED"),
-    actorName,
-    completed: z.boolean(),
-  }),
-  z.object({ type: z.literal("DUE_TOMORROW") }),
-  z.object({ type: z.literal("DUE_TODAY"), overdue: z.boolean() }),
+const commented = z.object({ type: z.literal("COMMENTED"), actorName });
+const cardMoved = z.object({
+  type: z.literal("CARD_MOVED"),
+  actorName,
+  from: z.string(),
+  to: z.string(),
+});
+const dueChanged = z.object({
+  type: z.literal("DUE_CHANGED"),
+  actorName,
+  from: isoDate,
+  to: isoDate,
+});
+const completionChanged = z.object({
+  type: z.literal("COMPLETION_CHANGED"),
+  actorName,
+  completed: z.boolean(),
+});
+
+export const GROUP_EVENT_LIMIT = 20;
+
+const at = z.iso.datetime();
+
+const groupedEventSchema = z.discriminatedUnion("type", [
+  commented.extend({ at }),
+  cardMoved.extend({ at }),
+  dueChanged.extend({ at }),
+  completionChanged.extend({ at }),
 ]);
 
+const groupSummary = {
+  count: z.number().int().min(2),
+  actorNames: z.array(actorName).min(1),
+};
+
+const storedGroup = z
+  .object({
+    ...groupSummary,
+    events: z.array(groupedEventSchema).min(1).max(GROUP_EVENT_LIMIT),
+  })
+  .optional();
+
+const listedGroup = z.object(groupSummary).optional();
+
+function entrySchema<Group extends typeof storedGroup | typeof listedGroup>(
+  group: Group,
+) {
+  return z.discriminatedUnion("type", [
+    z.object({ type: z.literal("ASSIGNED"), actorName }),
+    commented.extend({ group }),
+    cardMoved.extend({ group }),
+    dueChanged.extend({ group }),
+    completionChanged.extend({ group }),
+    z.object({ type: z.literal("DUE_TOMORROW") }),
+    z.object({ type: z.literal("DUE_TODAY"), overdue: z.boolean() }),
+  ]);
+}
+
+export const notificationSchema = entrySchema(storedGroup);
+
+export const listedNotificationSchema = entrySchema(listedGroup);
+
+export type GroupedEvent = z.infer<typeof groupedEventSchema>;
+
 export type NotificationEntry = z.infer<typeof notificationSchema>;
+
+export type ListedNotificationEntry = z.infer<typeof listedNotificationSchema>;
 
 type ActorEntry = Extract<NotificationEntry, { actorName: string }>;
 
 export type NotificationEvent = ActorEntry extends infer Entry
   ? Entry extends ActorEntry
-    ? Omit<Entry, "actorName">
+    ? Omit<Entry, "actorName" | "group">
     : never
   : never;
 
@@ -56,7 +98,7 @@ export const notificationPageSchema = z.object({
 
 export type NotificationItem = {
   id: string;
-  entry: NotificationEntry;
+  entry: ListedNotificationEntry;
   dueOn: string | null;
   read: boolean;
   createdAt: string;
@@ -79,4 +121,14 @@ export function parseNotification(type: string, data: unknown) {
   }
   const entry = notificationSchema.safeParse({ ...fields.data, type });
   return entry.success ? entry.data : null;
+}
+
+export function toListedEntry(
+  entry: NotificationEntry,
+): ListedNotificationEntry {
+  if (!("group" in entry) || entry.group === undefined) {
+    return entry;
+  }
+  const { events: _events, ...summary } = entry.group;
+  return { ...entry, group: summary };
 }
