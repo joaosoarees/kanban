@@ -696,6 +696,8 @@ Decisões de 12/12. Hoje cada mudança vira um aviso: quem mexe três vezes segu
 - **Pessoas diferentes no mesmo grupo (decisão do João):** um grupo por card e por quem recebe, com os nomes de quem mexeu.
 - **Sem tipo novo:** a linha guarda no `type` e no `data` a última mudança, como hoje, e o `data` ganha um `group` opcional com o total de mudanças, os nomes de quem mexeu (na ordem da primeira mudança de cada um) e as últimas 20 mudanças, cada uma com o seu retrato e a sua hora.
   - Um aviso sozinho não leva `group`: as linhas que já existem continuam valendo.
+  - Os nomes se juntam pelo texto, não pela pessoa (decisão do João, S32-04): duas pessoas com o mesmo nome no mesmo card contam como uma, porque na tela não dá para distinguir as duas de qualquer jeito.
+  - O sino recebe o grupo só com o total e os nomes (decisão do João, S32-05): as 20 últimas mudanças ficam no banco para um histórico futuro e não vão para o navegador.
   - A junção é uma função pura em `lib/` (o aviso antigo e a mudança nova entram, o `data` do grupo sai), com teste: o total, os nomes sem repetir, o corte em 20 e um aviso antigo sem `group`.
   - Uma aba aberta antes do deploy recebe a linha com o tipo da última mudança e ignora o `group`: mostra só a última mudança até recarregar.
   - O grupo guarda tipos de dois grupos de preferência ("Comentários" e "Mudanças no card"). A preferência continua conferida pela mudança nova, no `notify`: quem desligou "Comentários" não recebe o comentário, mas o grupo que já existe fica como está, como na fatia 28.
@@ -758,4 +760,4 @@ Notification.data (CARD_MOVED, DUE_CHANGED, COMPLETION_CHANGED, COMMENTED)
 29. [x] Busca entre quadros
 30. [x] Prévia de link
 31. [x] Instalar como app
-32. [ ] Agrupar notificações
+32. [x] Agrupar notificações
