@@ -30,7 +30,12 @@ export function NotificationRow({
   onOpen,
 }: NotificationRowProps) {
   const { card, board, workspace, read } = notification;
-  const { icon: Icon, tone, text } = describeNotification(notification, today);
+  const {
+    icon: Icon,
+    tone,
+    text,
+    latest,
+  } = describeNotification(notification, today);
   const href = cardHref(sidebarPaths(workspace.slug).board(board.id), card.id);
 
   return (
@@ -78,6 +83,11 @@ export function NotificationRow({
           >
             {card.title}
           </span>
+          {latest !== null && (
+            <span className="line-clamp-2 text-[13px]/[18px] wrap-anywhere text-fg-muted [&_strong]:font-medium [&_strong]:text-fg-secondary">
+              Última: {latest}
+            </span>
+          )}
           <span className="flex min-w-0 text-[13px]/[18px] whitespace-nowrap text-fg-muted">
             <span className="min-w-0 truncate">
               {workspace.name} · {board.name}
