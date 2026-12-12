@@ -684,6 +684,41 @@ Decisões de 11/12. A fatia 30 adiou o manifest de PWA. Hoje o Kanbanary só abr
   5. A release vai para a `main`.
 - Skills: `nextjs-metadata` (`manifest`, `viewport` e `themeColor` fora do `metadata`, `appleWebApp`), `react-effects` (o efeito que acompanha o tema), `nextjs-server-and-client-components` (o componente cliente no layout raiz), `craft` (os ícones).
 
+## Agrupar notificações (fatia 32)
+
+Decisões de 12/12. Hoje cada mudança vira um aviso: quem mexe três vezes seguidas num card manda três avisos para o responsável (fatia 26, "fica para depois").
+
+- **Agrupa ao gravar (decisão do João):** o `notify` junta a mudança nova ao aviso não lido daquele card, em vez de gravar outro. A lista, o cursor pelo id, o contador de não lidas e o índice parcial continuam como estão: um grupo é uma linha (`designing-data-models`; `sql-cursor-pagination`: o cursor segue numa chave única, e um grupo montado na leitura poderia cair entre duas páginas).
+  - O grupo sobe para o topo: o `notify` apaga a linha antiga e grava uma nova, com id novo (uuid v7) e `createdAt` da última mudança. A limpeza da fatia 27 passa a contar os 30 e os 90 dias a partir da última mudança.
+  - Como o id muda, abrir um aviso marca como lidos todos os avisos não lidos daquele card para quem abriu, dos quatro tipos que se juntam, além do aviso clicado. Uma lista aberta antes da junção ainda guarda o id antigo: marcar só por ele não acharia linha nenhuma, o contador baixaria na tela e o grupo novo continuaria não lido.
+- **Mudanças e comentários (decisão do João):** `CARD_MOVED`, `DUE_CHANGED`, `COMPLETION_CHANGED` e `COMMENTED` se juntam. `ASSIGNED` fica sempre sozinho, por ser o aviso mais importante, e os lembretes de prazo continuam à parte.
+- **Enquanto não lido (decisão do João):** sem limite de tempo. Abrir o aviso ou marcar todos como lidos fecha o grupo, e a próxima mudança começa outro.
+- **Pessoas diferentes no mesmo grupo (decisão do João):** um grupo por card e por quem recebe, com os nomes de quem mexeu.
+- **Sem tipo novo:** a linha guarda no `type` e no `data` a última mudança, como hoje, e o `data` ganha um `group` opcional com o total de mudanças, os nomes de quem mexeu (na ordem da primeira mudança de cada um) e as últimas 20 mudanças, cada uma com o seu retrato e a sua hora.
+  - Um aviso sozinho não leva `group`: as linhas que já existem continuam valendo.
+  - A junção é uma função pura em `lib/` (o aviso antigo e a mudança nova entram, o `data` do grupo sai), com teste: o total, os nomes sem repetir, o corte em 20 e um aviso antigo sem `group`.
+  - Uma aba aberta antes do deploy recebe a linha com o tipo da última mudança e ignora o `group`: mostra só a última mudança até recarregar.
+  - O grupo guarda tipos de dois grupos de preferência ("Comentários" e "Mudanças no card"). A preferência continua conferida pela mudança nova, no `notify`: quem desligou "Comentários" não recebe o comentário, mas o grupo que já existe fica como está, como na fatia 28.
+- **Concorrência (`postgres-locking-and-isolation`, `prisma-transactions`):**
+  - Toda action que chama o `notify` já trava a linha do card com `lockCard` (`FOR NO KEY UPDATE`) antes de gravar, na mesma transação. Duas mudanças no mesmo card esperam uma pela outra, e a segunda acha o grupo que a primeira gravou: não nascem dois grupos e nenhuma mudança se perde. Não precisa de trava nova.
+  - O aviso não lido do card é lido com `SELECT ... FOR UPDATE`, filtrando `"readAt" IS NULL` e os quatro tipos que se juntam, do mais recente (`ORDER BY id DESC LIMIT 1`). Sem o filtro de tipo, uma mudança entraria num "pôs você como responsável" ou num lembrete não lido. Se o card já tem vários avisos não lidos de antes do deploy, a mudança se junta ao mais recente e os outros ficam como estão. Se a pessoa marca o aviso como lido ao mesmo tempo, quem chega depois espera: ou a marcação vem antes e a mudança abre um grupo novo, ou a junção vem antes e a marcação acha a linha já trocada e não marca nada (o grupo novo, com a mudança que acabou de chegar, fica não lido).
+  - A junção roda na transação de quem chama e não lança erro próprio: se a gravação do card falhar, o aviso volta junto.
+- **Tela:** a linha agrupada passa pelo `craft`: os nomes ("Ana", "Ana e Bruno", "Ana, Bruno e mais 2"), o total, a última mudança, lida e não lida, com nomes e títulos longos, nos dois temas. Abrir leva ao card, como hoje.
+- **Conferência:** no navegador, três mudanças seguidas de duas pessoas no mesmo card viram um aviso só, no topo, com o contador em 1; abrir o aviso e mudar de novo começa outro; "pôs você como responsável" chega sozinho; duas abas mudando o mesmo card ao mesmo tempo deixam um grupo com as duas mudanças.
+- **Ordem dos PRs na `release/slice-32`:**
+  1. Este plano.
+  2. A junção: a função pura com teste, o `group` no schema do Zod e o `notify` que junta. Sem migration.
+  3. A linha agrupada, depois do `craft` e da aprovação do João.
+  4. A auditoria da release contra as skills.
+  5. A release vai para a `main`.
+- Skills: `designing-data-models` (uma linha por grupo, gravada ao juntar), `sql-cursor-pagination` (a lista pelo id não muda), `postgres-locking-and-isolation` (a trava do card e o `FOR UPDATE` no aviso não lido), `prisma-transactions` (a junção na transação de quem chama), `prisma-raw-sql` (o `SELECT ... FOR UPDATE`), `craft` (a linha agrupada).
+
+```
+Notification.data (CARD_MOVED, DUE_CHANGED, COMPLETION_CHANGED, COMMENTED)
+  ...a última mudança, como hoje
+  group?: { count, actorNames[], events[] (as últimas 20, cada uma com type, retrato e at) }
+```
+
 ## Processo
 
 - Commits pequenos, um assunto por commit.
@@ -723,3 +758,4 @@ Decisões de 11/12. A fatia 30 adiou o manifest de PWA. Hoje o Kanbanary só abr
 29. [x] Busca entre quadros
 30. [x] Prévia de link
 31. [x] Instalar como app
+32. [ ] Agrupar notificações
