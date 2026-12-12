@@ -57,3 +57,16 @@ export function mergeIntoGroup(
     },
   };
 }
+
+const NAMED_ACTOR_LIMIT = 3;
+const NAMED_BEFORE_OTHERS = 2;
+
+export function summarizeActorNames(names: readonly string[]) {
+  if (names.length <= NAMED_ACTOR_LIMIT) {
+    return { shown: [...names], others: 0 };
+  }
+  return {
+    shown: names.slice(0, NAMED_BEFORE_OTHERS),
+    others: names.length - NAMED_BEFORE_OTHERS,
+  };
+}

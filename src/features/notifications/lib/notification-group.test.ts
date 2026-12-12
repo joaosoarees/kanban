@@ -1,6 +1,10 @@
 import { describe, expect, it } from "vitest";
 import { GROUP_EVENT_LIMIT } from "./notification";
-import { mergeIntoGroup, type GroupableEntry } from "./notification-group";
+import {
+  mergeIntoGroup,
+  summarizeActorNames,
+  type GroupableEntry,
+} from "./notification-group";
 
 const MONDAY = new Date("2026-12-07T10:00:00.000Z");
 const TUESDAY = new Date("2026-12-08T10:00:00.000Z");
@@ -97,4 +101,27 @@ describe("mergeIntoGroup", () => {
       { ...commented, at: "2026-12-08T10:00:00.000Z" },
     ]);
   });
+});
+
+describe("summarizeActorNames", () => {
+  it.each([[["Ana"]], [["Ana", "Bruno"]], [["Ana", "Bruno", "Carla"]]])(
+    "should name everyone when the group has %j",
+    (names) => {
+      const summary = summarizeActorNames(names);
+
+      expect(summary).toEqual({ shown: names, others: 0 });
+    },
+  );
+
+  it.each([
+    { names: ["Ana", "Bruno", "Carla", "Davi"], others: 2 },
+    { names: ["Ana", "Bruno", "Carla", "Davi", "Eva", "Fábio"], others: 4 },
+  ])(
+    "should name the first two and count $others others",
+    ({ names, others }) => {
+      const summary = summarizeActorNames(names);
+
+      expect(summary).toEqual({ shown: ["Ana", "Bruno"], others });
+    },
+  );
 });
