@@ -14,7 +14,7 @@ import type { NotificationItem } from "@/features/notifications/lib/notification
 import {
   isGroupableEntry,
   summarizeActorNames,
-  type GroupableEntry,
+  type ListedGroupableEntry,
 } from "@/features/notifications/lib/notification-group";
 
 export type NotificationTone = "neutral" | "success" | "today" | "overdue";
@@ -61,7 +61,7 @@ function dueText(from: string | null, to: string | null, today: string | null) {
   );
 }
 
-function changeOf(entry: GroupableEntry, today: string | null): Change {
+function changeOf(entry: ListedGroupableEntry, today: string | null): Change {
   if (entry.type === "COMMENTED") {
     return { icon: MessageSquare, tone: "neutral", action: "comentou" };
   }
@@ -114,7 +114,7 @@ function listNames(names: readonly string[]) {
 }
 
 function describeChange(
-  entry: GroupableEntry,
+  entry: ListedGroupableEntry,
   today: string | null,
 ): NotificationPhrase {
   const { icon, tone, action } = changeOf(entry, today);
