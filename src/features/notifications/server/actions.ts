@@ -2,27 +2,41 @@
 
 import { revalidatePath } from "next/cache";
 import * as z from "zod";
+import { GROUPABLE_TYPES } from "@/features/notifications/lib/notification-group";
 import { notificationTopicSchema } from "@/features/notifications/lib/notification-topics";
 import { visibleTo } from "@/features/notifications/server/queries";
 import { INVALID, type ActionResult } from "@/lib/action-result";
 import { db } from "@/server/db";
 import { requireUser } from "@/server/session";
 
+const markReadSchema = z.object({
+  notificationId: z.uuid(),
+  cardId: z.uuid(),
+});
+
 export async function markNotificationReadAction(
   notificationId: unknown,
-): Promise<ActionResult> {
+  cardId: unknown,
+): Promise<ActionResult<{ marked: number }>> {
   const user = await requireUser();
 
-  const id = z.uuid().safeParse(notificationId);
-  if (!id.success) {
+  const target = markReadSchema.safeParse({ notificationId, cardId });
+  if (!target.success) {
     return INVALID;
   }
 
-  await db.notification.updateMany({
-    where: { ...visibleTo(user.id), id: id.data, readAt: null },
+  const { count } = await db.notification.updateMany({
+    where: {
+      ...visibleTo(user.id),
+      readAt: null,
+      OR: [
+        { id: target.data.notificationId },
+        { cardId: target.data.cardId, type: { in: [...GROUPABLE_TYPES] } },
+      ],
+    },
     data: { readAt: new Date() },
   });
-  return { status: "success", data: undefined };
+  return { status: "success", data: { marked: count } };
 }
 
 export async function markAllNotificationsReadAction(): Promise<ActionResult> {

@@ -6,6 +6,7 @@ import {
   notificationSchema,
   type NotificationPage,
 } from "@/features/notifications/lib/notification";
+import { isGroupableType } from "@/features/notifications/lib/notification-group";
 import { useNotifications } from "@/features/notifications/hooks/use-notifications";
 import {
   markAllNotificationsReadAction,
@@ -197,20 +198,33 @@ export function useNotificationList(isOpen: boolean) {
       const target = list.notifications.find(
         (notification) => notification.id === notificationId,
       );
-      if (target === undefined || target.read) {
+      if (target === undefined) {
         return;
       }
-      setList((current) =>
-        withRead(current, (id) => id === notificationId, true),
+      const cardId = target.card.id;
+      const openedIds = new Set(
+        list.notifications
+          .filter(
+            (notification) =>
+              !notification.read &&
+              (notification.id === notificationId ||
+                (notification.card.id === cardId &&
+                  isGroupableType(notification.entry.type))),
+          )
+          .map(({ id }) => id),
       );
-      adjustUnreadCount((count) => count - 1);
+      if (openedIds.size === 0) {
+        return;
+      }
+      setList((current) => withRead(current, (id) => openedIds.has(id), true));
+      adjustUnreadCount((count) => count - openedIds.size);
       const result = await trackMark(async () =>
         runAction(
-          async () => markNotificationReadAction(notificationId),
+          async () => markNotificationReadAction(notificationId, cardId),
           MARK_FAILED,
         ),
       );
-      if (result.status === "error") {
+      if (result.status === "error" || result.data.marked !== openedIds.size) {
         void refreshCount();
       }
     },
