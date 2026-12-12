@@ -11,7 +11,7 @@ import { requireUser } from "@/server/session";
 
 const markReadSchema = z.object({
   notificationId: z.uuid(),
-  cardId: z.uuid(),
+  cardId: z.uuid().optional(),
 });
 
 export async function markNotificationReadAction(
@@ -31,7 +31,14 @@ export async function markNotificationReadAction(
       readAt: null,
       OR: [
         { id: target.data.notificationId },
-        { cardId: target.data.cardId, type: { in: [...GROUPABLE_TYPES] } },
+        ...(target.data.cardId === undefined
+          ? []
+          : [
+              {
+                cardId: target.data.cardId,
+                type: { in: [...GROUPABLE_TYPES] },
+              },
+            ]),
       ],
     },
     data: { readAt: new Date() },
