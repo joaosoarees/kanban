@@ -7,7 +7,7 @@ import {
   Info,
   Loader2,
 } from "lucide-react";
-import { useId, useState } from "react";
+import { useId, useRef, useState } from "react";
 import { cn } from "cn";
 import { Skeleton } from "@/components/ui/skeleton";
 import { formatCommentDate } from "@/features/boards/lib/comment-date";
@@ -124,12 +124,18 @@ export function NotificationGroupChanges({
   loader,
 }: NotificationGroupChangesProps) {
   const regionId = useId();
+  const toggleRef = useRef<HTMLButtonElement>(null);
   const [isOpen, setIsOpen] = useState(false);
   const [state, setState] = useState<ChangesState | null>(null);
 
   async function load() {
     setState({ status: "loading" });
     setState(await loader.loadChanges(notificationId));
+  }
+
+  function handleRetry() {
+    toggleRef.current?.focus();
+    void load();
   }
 
   function handleToggle() {
@@ -155,6 +161,7 @@ export function NotificationGroupChanges({
   return (
     <div className="flex flex-col items-start gap-1 pr-2.5 pb-2 pl-[50px]">
       <button
+        ref={toggleRef}
         type="button"
         aria-expanded={isOpen}
         aria-controls={isOpen ? regionId : undefined}
@@ -195,7 +202,7 @@ export function NotificationGroupChanges({
               </p>
               <button
                 type="button"
-                onClick={() => void load()}
+                onClick={handleRetry}
                 className={BUTTON_CLASSES}
               >
                 Tentar de novo
