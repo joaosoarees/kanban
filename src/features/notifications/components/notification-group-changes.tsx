@@ -19,7 +19,7 @@ import type {
 import type { GroupChanges } from "@/features/notifications/lib/notification";
 
 const BUTTON_CLASSES =
-  "-ml-2 inline-flex h-11 cursor-pointer items-center gap-1.5 rounded-md px-2 text-[13px] font-medium whitespace-nowrap text-brand-fg outline-none hover:bg-muted focus-visible:ring-3 focus-visible:ring-ring/50 active:bg-muted-strong sm:h-8 [&>svg]:size-3.5 [&>svg]:shrink-0";
+  "-ml-2 inline-flex h-11 cursor-pointer items-center gap-1.5 rounded-md px-2 text-[13px] font-medium whitespace-nowrap text-brand-fg focus-visible:outline-hidden hover:bg-muted focus-visible:ring-3 focus-visible:ring-ring/50 active:bg-muted-strong sm:h-8 [&>svg]:size-3.5 [&>svg]:shrink-0";
 
 const SKELETON_WIDTHS = ["w-[88%]", "w-[64%]", "w-[76%]"];
 
