@@ -45,6 +45,16 @@ function omittedNote(omitted: number) {
     : `Mais ${omitted} mudanças antigas não foram guardadas.`;
 }
 
+function keyedChanges(changes: GroupChanges["changes"]) {
+  const seen = new Map<string, number>();
+  return changes.map((change) => {
+    const base = `${change.type}-${change.at}`;
+    const repeat = seen.get(base) ?? 0;
+    seen.set(base, repeat + 1);
+    return { key: `${base}-${repeat}`, change };
+  });
+}
+
 function ChangesList({
   changes: { changes, omitted },
   today,
@@ -58,17 +68,14 @@ function ChangesList({
         aria-label="Mudanças, da mais nova para a mais antiga"
         className="mt-0.5 flex w-full flex-col gap-2.5"
       >
-        {changes.map((change) => {
+        {keyedChanges(changes).map(({ key, change }) => {
           const {
             icon: Icon,
             tone,
             text,
           } = describeGroupedEvent(change, today);
           return (
-            <li
-              key={`${change.type}-${change.at}`}
-              className="flex min-w-0 gap-2"
-            >
+            <li key={key} className="flex min-w-0 gap-2">
               <span
                 aria-hidden
                 className={cn(
