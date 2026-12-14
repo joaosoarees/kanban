@@ -736,7 +736,7 @@ Decisões de 13/12. A fatia 32 guarda as 20 últimas mudanças de cada grupo de 
 - **Expandir não marca como lido (decisão do João):** ler continua sendo abrir o card ou "Marcar todas como lidas". Expandir é só uma olhada, e a próxima mudança continua entrando no mesmo grupo.
 - **Tela:** passa pelo `craft`: o botão de expandir, a lista aberta (frases do histórico, hora, acima de 20), carregando, falha e aviso que não está mais disponível, lido e não lido, nos dois temas e no celular. Hoje a linha inteira é um link, e um botão não pode ficar dentro de um link: o desenho decide onde o botão fica sem tirar o título do link.
 - **Sem migration:** as mudanças já estão no `data` do grupo, validadas pelo schema da fatia 32.
-- **Conferência:** no navegador, expandir um grupo mostra as mudanças da mais nova para a mais antiga e não baixa o contador; fechar e abrir não faz outra requisição; um grupo que mudou depois de a lista carregar mostra o aviso e a lista volta com o grupo novo; outra pessoa pedindo o id e um id que não é uuid recebem 404.
+- **Conferência:** no navegador, expandir um grupo mostra as mudanças da mais nova para a mais antiga e não baixa o contador; fechar e abrir não faz outra requisição; um grupo que mudou depois de a lista carregar mostra o aviso, e o grupo novo aparece quando o sino abre de novo; outra pessoa pedindo o id e um id que não é uuid recebem 404.
 - **Ordem dos PRs na `release/slice-33`:**
   1. Este plano.
   2. A rota e a consulta das mudanças, com o tipo da resposta em `lib/`.
@@ -744,6 +744,10 @@ Decisões de 13/12. A fatia 32 guarda as 20 últimas mudanças de cada grupo de 
   4. A auditoria da release contra as skills.
   5. A release vai para a `main`.
 - Skills: `nextjs-route-handlers` e `nextjs-protecting-route-handlers` (a rota), `nextjs-calling-route-handlers` (a busca ao expandir), `craft` (a linha expansível).
+- **Auditoria da release (decisões do João, 14/12):**
+  - "Tentar de novo" leva o foco para "Ocultar as mudanças" antes de buscar de novo, porque o botão some enquanto carrega (S33-10).
+  - A rota busca o aviso com `findUnique`, pelo id e pelo escopo de `visibleTo`, como as outras buscas por id (S33-12).
+  - O foco pelo teclado também aparece no alto contraste do Windows, no sino e no resto do app; a regra está nas Restrições do `DESIGN.md` (S33-11, S33-13).
 
 ## Processo
 
@@ -785,4 +789,4 @@ Decisões de 13/12. A fatia 32 guarda as 20 últimas mudanças de cada grupo de 
 30. [x] Prévia de link
 31. [x] Instalar como app
 32. [x] Agrupar notificações
-33. [ ] Histórico do grupo de avisos
+33. [x] Histórico do grupo de avisos
