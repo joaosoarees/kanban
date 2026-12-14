@@ -67,6 +67,13 @@ export const listedNotificationSchema = entrySchema(listedGroup);
 
 export type GroupedEvent = z.infer<typeof groupedEventSchema>;
 
+export const groupChangesSchema = z.object({
+  changes: z.array(groupedEventSchema),
+  omitted: z.number().int().min(0),
+});
+
+export type GroupChanges = z.infer<typeof groupChangesSchema>;
+
 export type NotificationEntry = z.infer<typeof notificationSchema>;
 
 export type ListedNotificationEntry = z.infer<typeof listedNotificationSchema>;
@@ -131,4 +138,12 @@ export function toListedEntry(
   }
   const { events: _events, ...summary } = entry.group;
   return { ...entry, group: summary };
+}
+
+export function toGroupChanges(entry: NotificationEntry): GroupChanges | null {
+  if (!("group" in entry) || entry.group === undefined) {
+    return null;
+  }
+  const { count, events } = entry.group;
+  return { changes: events.toReversed(), omitted: count - events.length };
 }
