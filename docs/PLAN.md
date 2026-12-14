@@ -744,6 +744,10 @@ Decisões de 13/12. A fatia 32 guarda as 20 últimas mudanças de cada grupo de 
   4. A auditoria da release contra as skills.
   5. A release vai para a `main`.
 - Skills: `nextjs-route-handlers` e `nextjs-protecting-route-handlers` (a rota), `nextjs-calling-route-handlers` (a busca ao expandir), `craft` (a linha expansível).
+- **Auditoria da release (decisões do João, 14/12):**
+  - "Tentar de novo" leva o foco para "Ocultar as mudanças" antes de buscar de novo, porque o botão some enquanto carrega (S33-10).
+  - A rota busca o aviso com `findUnique`, pelo id e pelo escopo de `visibleTo`, como as outras buscas por id (S33-12).
+  - O foco pelo teclado também aparece no alto contraste do Windows, no sino e no resto do app; a regra está nas Restrições do `DESIGN.md` (S33-11, S33-13).
 
 ## Processo
 
@@ -785,4 +789,4 @@ Decisões de 13/12. A fatia 32 guarda as 20 últimas mudanças de cada grupo de 
 30. [x] Prévia de link
 31. [x] Instalar como app
 32. [x] Agrupar notificações
-33. [ ] Histórico do grupo de avisos
+33. [x] Histórico do grupo de avisos

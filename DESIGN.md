@@ -43,6 +43,7 @@ Nunca parecer: painel SaaS genérico, corporativo pesado (Jira/ERP), infantil (n
 
 - Desktop primeiro (1440 e 1280px); celular funcionando a partir de 390px, sem rolagem lateral.
 - WCAG AA; axe sem violações. Todo controle com os estados: repouso, hover, foco pelo teclado, pressionado, desabilitado, carregando, erro.
+- Foco pelo teclado nos nossos componentes: `focus-visible:ring-3 focus-visible:ring-ring/50` com `focus-visible:outline-hidden`, nunca `outline-none`. O anel é uma sombra, que o alto contraste do Windows apaga; o `outline-hidden` desenha um contorno de 2px só nesse modo. `outline-none` fica só em contêiner que recebe foco por código (o drawer do celular, o título das notificações na conta). Os componentes do shadcn em `src/components/ui/` ficam como vieram.
 - Nada muda de tamanho ao carregar, trocar texto ou mostrar erro.
 - Cursor de mãozinha em botões e itens clicáveis (convenção do projeto).
 - Tema claro e escuro, com a escolha Claro, Escuro ou Sistema no menu da conta.
@@ -223,6 +224,8 @@ Nunca parecer: painel SaaS genérico, corporativo pesado (Jira/ERP), infantil (n
 - 2026-12-14 — No aviso agrupado, o link continua cobrindo ícone, frase, título, "Última:" e data, e "Ver as N mudanças" é um botão irmão logo abaixo, alinhado ao texto, no estilo de "Marcar todas como lidas" (32px no desktop, 44px no celular): um botão não pode ficar dentro do link. Aberto, vira "Ocultar as mudanças" com a seta para cima; carregando, a seta vira um spinner e a lista mostra três linhas cinza.
 - 2026-12-14 — Cada mudança da lista aberta traz o ícone do tipo em 20px (verde quando concluiu o card), a frase do histórico com o nome em negrito e a data no formato do sino, da mais nova para a mais antiga. A data do prazo não quebra entre o dia e o mês. Acima de 20, a lista termina com "Mais N mudanças antigas não foram guardadas."; a lista não tem rolagem própria, quem rola é o painel. Falha e aviso indisponível aparecem no lugar da lista, nunca em banner.
 - 2026-12-14 — Quando as mudanças respondem que o aviso não está mais disponível, a linha fica no sino com a mensagem até o sino abrir de novo, e só o contador é atualizado. Recarregar a lista na hora tirava a linha antes de a mensagem ser lida, levava o foco do teclado embora e descartava os avisos antigos já carregados (achados S33-07 e S33-08). Isso substitui o "logo depois o sino recarrega a lista" da tela 33.2.
+- 2026-12-14 — Depois de uma falha, "Tentar de novo" leva o foco para "Ocultar as mudanças" antes de buscar de novo: o botão some enquanto carrega e o foco caía no painel (achado S33-10).
+- 2026-12-14 — O foco pelo teclado tem de aparecer no alto contraste do Windows: `outline-none` dá lugar a `focus-visible:outline-hidden` no sino e nos outros componentes nossos, com o shadcn intacto (achados S33-11 e S33-13). A regra fica nas Restrições.
 
 ## Perguntas abertas
 
