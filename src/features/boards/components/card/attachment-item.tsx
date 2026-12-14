@@ -100,7 +100,7 @@ export function AttachmentItem({
           target="_blank"
           rel="noopener noreferrer"
           aria-label={`Abrir ${name} numa aba nova`}
-          className="size-11 shrink-0 cursor-zoom-in overflow-hidden rounded-md border border-border bg-muted focus-visible:ring-[3px] focus-visible:ring-ring/50 focus-visible:outline-none"
+          className="size-11 shrink-0 cursor-zoom-in overflow-hidden rounded-md border border-border bg-muted focus-visible:ring-[3px] focus-visible:ring-ring/50 focus-visible:outline-hidden"
         >
           <Image
             src={thumbnailUrl}

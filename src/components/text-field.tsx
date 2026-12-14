@@ -70,7 +70,7 @@ export function TextField({
             aria-label="Mostrar senha"
             aria-pressed={isPasswordVisible}
             aria-controls={id}
-            className="absolute inset-y-0 right-0 flex w-10 cursor-pointer items-center justify-center rounded-r-lg text-muted-foreground outline-none focus-visible:ring-3 focus-visible:ring-ring/50 enabled:hover:text-foreground disabled:cursor-not-allowed disabled:opacity-50"
+            className="absolute inset-y-0 right-0 flex w-10 cursor-pointer items-center justify-center rounded-r-lg text-muted-foreground focus-visible:ring-3 focus-visible:ring-ring/50 focus-visible:outline-hidden enabled:hover:text-foreground disabled:cursor-not-allowed disabled:opacity-50"
           >
             {isPasswordVisible ? (
               <EyeOff aria-hidden className="size-4" />

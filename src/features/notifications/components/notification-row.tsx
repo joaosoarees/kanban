@@ -9,7 +9,13 @@ import {
   describeNotification,
   type NotificationTone,
 } from "@/features/notifications/components/notification-phrase";
-import type { NotificationItem } from "@/features/notifications/lib/notification";
+import { NotificationGroupChanges } from "@/features/notifications/components/notification-group-changes";
+import type { GroupChangesLoader } from "@/features/notifications/hooks/use-group-changes";
+import {
+  GROUP_EVENT_LIMIT,
+  type NotificationItem,
+} from "@/features/notifications/lib/notification";
+import { isGroupableEntry } from "@/features/notifications/lib/notification-group";
 
 const TONE_CLASSES: Record<NotificationTone, string> = {
   neutral: "bg-muted text-fg-muted group-hover:bg-muted-strong",
@@ -22,12 +28,20 @@ type NotificationRowProps = {
   notification: NotificationItem;
   today: string | null;
   onOpen: (notificationId: string) => void;
+  changes: GroupChangesLoader;
 };
+
+function groupSize({ entry }: NotificationItem) {
+  return isGroupableEntry(entry) && entry.group !== undefined
+    ? entry.group.count
+    : null;
+}
 
 export function NotificationRow({
   notification,
   today,
   onOpen,
+  changes,
 }: NotificationRowProps) {
   const { card, board, workspace, read } = notification;
   const {
@@ -36,6 +50,7 @@ export function NotificationRow({
     text,
     latest,
   } = describeNotification(notification, today);
+  const count = groupSize(notification);
   const href = cardHref(sidebarPaths(workspace.slug).board(board.id), card.id);
 
   return (
@@ -53,7 +68,7 @@ export function NotificationRow({
             onOpen(notification.id);
           }
         }}
-        className="group flex gap-3 rounded-lg p-2.5 outline-none hover:bg-muted focus-visible:ring-3 focus-visible:ring-ring/50 active:bg-muted-strong"
+        className="group flex gap-3 rounded-lg p-2.5 hover:bg-muted focus-visible:ring-3 focus-visible:ring-ring/50 focus-visible:outline-hidden active:bg-muted-strong"
       >
         <span
           aria-hidden
@@ -107,6 +122,14 @@ export function NotificationRow({
           {!read && <span className="sr-only">Não lida</span>}
         </span>
       </Link>
+      {count !== null && (
+        <NotificationGroupChanges
+          notificationId={notification.id}
+          shown={Math.min(count, GROUP_EVENT_LIMIT)}
+          today={today}
+          loader={changes}
+        />
+      )}
     </li>
   );
 }

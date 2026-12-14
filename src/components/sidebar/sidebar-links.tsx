@@ -11,7 +11,7 @@ import {
 import { cn } from "@/lib/utils";
 
 export const SIDEBAR_ITEM =
-  "relative flex h-9 w-full items-center gap-2.5 rounded-md px-2.5 text-sm text-fg-secondary outline-none hover:bg-muted focus-visible:ring-3 focus-visible:ring-ring/50 [&>svg]:size-4 [&>svg]:shrink-0 [&>svg]:text-fg-muted";
+  "relative flex h-9 w-full items-center gap-2.5 rounded-md px-2.5 text-sm text-fg-secondary focus-visible:outline-hidden hover:bg-muted focus-visible:ring-3 focus-visible:ring-ring/50 [&>svg]:size-4 [&>svg]:shrink-0 [&>svg]:text-fg-muted";
 
 export const SIDEBAR_ITEM_CURRENT =
   "bg-accent text-accent-foreground hover:bg-accent [&>svg]:text-brand-fg";
@@ -124,7 +124,7 @@ function LinkLabel({
 }
 
 export const ICON_BUTTON =
-  "flex size-9 shrink-0 cursor-pointer items-center justify-center rounded-lg text-fg-muted outline-none hover:bg-muted hover:text-foreground focus-visible:ring-3 focus-visible:ring-ring/50 data-popup-open:bg-muted [&>svg]:size-[18px]";
+  "flex size-9 shrink-0 cursor-pointer items-center justify-center rounded-lg text-fg-muted focus-visible:outline-hidden hover:bg-muted hover:text-foreground focus-visible:ring-3 focus-visible:ring-ring/50 data-popup-open:bg-muted [&>svg]:size-[18px]";
 
 export const ICON_BUTTON_CURRENT =
   "bg-accent text-brand-fg hover:bg-accent hover:text-brand-fg";

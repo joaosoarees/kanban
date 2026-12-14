@@ -721,6 +721,30 @@ Notification.data (CARD_MOVED, DUE_CHANGED, COMPLETION_CHANGED, COMMENTED)
   group?: { count, actorNames[], events[] (as últimas 20, cada uma com type, retrato e at) }
 ```
 
+## Histórico do grupo de avisos (fatia 33)
+
+Decisões de 13/12. A fatia 32 guarda as 20 últimas mudanças de cada grupo de avisos no banco, sem mandá-las para o navegador (S32-05, "para um histórico futuro").
+
+- **Expandir no sino (decisão do João):** um "Ver as N mudanças" abaixo da linha "Última:" abre no próprio painel a lista das mudanças guardadas, da mais nova para a mais antiga, como o sino, cada uma com quem fez, o que fez e a hora, comentários incluídos. O N é o número de mudanças que a lista mostra, no máximo 20, e não o total do grupo (S33-02, S33-04). Fecha do mesmo jeito. O título continua levando ao card. Só um aviso agrupado tem o que expandir.
+  - O histórico do card (fatia 21) deixa os comentários de fora, e o grupo junta os dois: por isso a lista fica no sino, e não na aba "Histórico".
+  - Acima de 20 mudanças, o fim da lista diz quantas mudanças mais antigas não foram guardadas (o total do grupo menos as 20).
+- **Só ao expandir (decisão do João):** a lista do sino continua sem as mudanças (S32-05). Expandir chama `GET /api/notifications/<id>/changes`, que devolve as mudanças daquele aviso.
+  - A rota começa conferindo a sessão (401 sem ela, como `/api/notifications`) e busca o aviso pelo id junto com `visibleTo(user.id)`: o aviso de outra pessoa e o que não existe respondem o mesmo 404 (`nextjs-protecting-route-handlers`). Um id que não passa em `z.uuid()` responde esse 404 antes de chegar ao banco, porque a coluna é `uuid` e o Prisma recusaria o valor com um 500 (S33-01). A rota não muda nada e responde `Cache-Control: private, no-store`.
+  - Um aviso agrupado não muda depois de gravado: a próxima mudança apaga a linha e grava outra, com outro id (fatia 32). Por isso o hook guarda as mudanças já buscadas pelo id, e fechar e abrir de novo não busca outra vez.
+  - O 404 vem de uma lista aberta antes da junção, que guarda o id antigo, mas também do card excluído, de quem saiu do workspace e da limpeza dos avisos antigos (fatia 27). A linha diz no próprio lugar que o aviso não está mais disponível, sem afirmar que ele mudou, e o hook atualiza só o contador: a linha fica com a mensagem até o sino abrir de novo, quando a lista vem do servidor com o grupo novo ou sem a linha (S33-03, S33-07, S33-08).
+  - Falha de rede ou 500 aparecem no lugar da lista, com "Tentar de novo" (`nextjs-calling-route-handlers`: `response.ok` antes de ler, `fetch` por caminho relativo). Um 401 segue o caminho de sessão encerrada que o sino já tem.
+- **Expandir não marca como lido (decisão do João):** ler continua sendo abrir o card ou "Marcar todas como lidas". Expandir é só uma olhada, e a próxima mudança continua entrando no mesmo grupo.
+- **Tela:** passa pelo `craft`: o botão de expandir, a lista aberta (frases do histórico, hora, acima de 20), carregando, falha e aviso que não está mais disponível, lido e não lido, nos dois temas e no celular. Hoje a linha inteira é um link, e um botão não pode ficar dentro de um link: o desenho decide onde o botão fica sem tirar o título do link.
+- **Sem migration:** as mudanças já estão no `data` do grupo, validadas pelo schema da fatia 32.
+- **Conferência:** no navegador, expandir um grupo mostra as mudanças da mais nova para a mais antiga e não baixa o contador; fechar e abrir não faz outra requisição; um grupo que mudou depois de a lista carregar mostra o aviso e a lista volta com o grupo novo; outra pessoa pedindo o id e um id que não é uuid recebem 404.
+- **Ordem dos PRs na `release/slice-33`:**
+  1. Este plano.
+  2. A rota e a consulta das mudanças, com o tipo da resposta em `lib/`.
+  3. A linha expansível, depois do `craft` e da aprovação do João.
+  4. A auditoria da release contra as skills.
+  5. A release vai para a `main`.
+- Skills: `nextjs-route-handlers` e `nextjs-protecting-route-handlers` (a rota), `nextjs-calling-route-handlers` (a busca ao expandir), `craft` (a linha expansível).
+
 ## Processo
 
 - Commits pequenos, um assunto por commit.
@@ -761,3 +785,4 @@ Notification.data (CARD_MOVED, DUE_CHANGED, COMPLETION_CHANGED, COMMENTED)
 30. [x] Prévia de link
 31. [x] Instalar como app
 32. [x] Agrupar notificações
+33. [ ] Histórico do grupo de avisos

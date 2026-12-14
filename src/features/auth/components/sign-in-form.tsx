@@ -60,7 +60,7 @@ export function SignInForm({ invitedEmail }: { invitedEmail?: string }) {
                   ? "/forgot-password"
                   : `/forgot-password?email=${encodeURIComponent(email)}`
               }
-              className="rounded-sm text-[13px]/5 font-medium text-brand-fg underline-offset-4 outline-none hover:underline focus-visible:underline focus-visible:ring-3 focus-visible:ring-ring/50"
+              className="rounded-sm text-[13px]/5 font-medium text-brand-fg underline-offset-4 hover:underline focus-visible:underline focus-visible:ring-3 focus-visible:ring-ring/50 focus-visible:outline-hidden"
             >
               Esqueci a senha
             </Link>
