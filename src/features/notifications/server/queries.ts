@@ -9,7 +9,9 @@ import {
   NOTIFICATION_PAGE_SIZE,
   notificationRetentionCutoffs,
   parseNotification,
+  toGroupChanges,
   toListedEntry,
+  type GroupChanges,
   type NotificationPage,
 } from "@/features/notifications/lib/notification";
 import { isTopicMuted } from "@/features/notifications/server/notify";
@@ -149,6 +151,27 @@ export async function getNotifications(
     ),
     nextCursor: rows.length > NOTIFICATION_PAGE_SIZE && last ? last.id : null,
   };
+}
+
+export async function getGroupChanges(
+  userId: string,
+  notificationId: string,
+): Promise<GroupChanges | null> {
+  const row = await db.notification.findFirst({
+    where: { id: notificationId, ...visibleTo(userId) },
+    select: { type: true, data: true },
+  });
+  if (row === null) {
+    return null;
+  }
+  const entry = parseNotification(row.type, row.data);
+  if (entry === null) {
+    console.error(
+      `Skipped notification ${notificationId} (${row.type}): invalid data`,
+    );
+    return null;
+  }
+  return toGroupChanges(entry);
 }
 
 export async function getMutedTopics(userId: string) {
