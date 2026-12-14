@@ -157,7 +157,7 @@ export async function getGroupChanges(
   userId: string,
   notificationId: string,
 ): Promise<GroupChanges | null> {
-  const row = await db.notification.findFirst({
+  const row = await db.notification.findUnique({
     where: { id: notificationId, ...visibleTo(userId) },
     select: { type: true, data: true },
   });

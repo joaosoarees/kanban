@@ -170,7 +170,7 @@ function SettingsLink({ onOpen }: { onOpen: () => void }) {
                 onOpen();
               }
             }}
-            className="flex size-11 shrink-0 items-center justify-center rounded-md text-fg-muted outline-none hover:bg-muted hover:text-foreground focus-visible:ring-3 focus-visible:ring-ring/50 active:bg-muted-strong sm:size-8"
+            className="flex size-11 shrink-0 items-center justify-center rounded-md text-fg-muted hover:bg-muted hover:text-foreground focus-visible:ring-3 focus-visible:ring-ring/50 focus-visible:outline-hidden active:bg-muted-strong sm:size-8"
           />
         }
       >
@@ -241,7 +241,7 @@ export function NotificationPanel(props: NotificationPanelProps) {
                 void list.markAllRead();
               }
             }}
-            className="h-8 cursor-pointer rounded-md px-2 text-[13px] font-medium whitespace-nowrap text-brand-fg outline-none not-aria-disabled:hover:bg-muted focus-visible:ring-3 focus-visible:ring-ring/50 not-aria-disabled:active:bg-muted-strong aria-disabled:cursor-default aria-disabled:text-muted-foreground"
+            className="h-8 cursor-pointer rounded-md px-2 text-[13px] font-medium whitespace-nowrap text-brand-fg not-aria-disabled:hover:bg-muted focus-visible:ring-3 focus-visible:ring-ring/50 focus-visible:outline-hidden not-aria-disabled:active:bg-muted-strong aria-disabled:cursor-default aria-disabled:text-muted-foreground"
           >
             Marcar todas como lidas
           </button>
