@@ -1,6 +1,6 @@
 "use client";
 
-import { useCallback, useEffect, useRef, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import * as z from "zod";
 import {
   listedNotificationSchema,
@@ -159,23 +159,8 @@ export function useNotificationList(isOpen: boolean) {
     };
   }, [isLoading, marksSettled, refreshCount, signOut]);
 
-  const reloadFirstPage = useCallback(async () => {
-    const opening = openingRef.current;
-    await marksSettled();
-    await refreshCount();
-    const page = await fetchNotificationPage(null);
-    if (opening !== openingRef.current || page === null) {
-      return;
-    }
-    if (page === "signed-out") {
-      signOut();
-      return;
-    }
-    setList(page);
-  }, [marksSettled, refreshCount, signOut]);
-
   const { cachedChanges, loadChanges } = useGroupChanges({
-    onGone: reloadFirstPage,
+    onGone: refreshCount,
     onSignedOut: signOut,
   });
 
