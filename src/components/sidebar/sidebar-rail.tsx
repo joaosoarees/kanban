@@ -129,7 +129,7 @@ function RailBoardsBody({ slug, boards }: { slug: string; boards: ReactNode }) {
         href={paths.root}
         aria-current={isCurrent(paths.root) ? "page" : undefined}
         className={cn(
-          "flex h-9 items-center gap-2.5 rounded-md px-2.5 text-sm text-fg-secondary outline-none hover:bg-muted focus-visible:ring-3 focus-visible:ring-ring/50",
+          "flex h-9 items-center gap-2.5 rounded-md px-2.5 text-sm text-fg-secondary focus-visible:outline-hidden hover:bg-muted focus-visible:ring-3 focus-visible:ring-ring/50",
           isCurrent(paths.root) &&
             "bg-accent text-accent-foreground hover:bg-accent",
         )}
@@ -163,7 +163,7 @@ export function SidebarRail({
       <Link
         href="/"
         aria-label="Kanbanary, seus workspaces"
-        className="rounded-md outline-none focus-visible:ring-3 focus-visible:ring-ring/50"
+        className="rounded-md focus-visible:ring-3 focus-visible:ring-ring/50 focus-visible:outline-hidden"
       >
         <LogoMark />
       </Link>

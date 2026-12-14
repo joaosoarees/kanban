@@ -43,7 +43,7 @@ export function WorkspaceSwitcher({
         <DropdownMenuTrigger
           aria-label={`Workspace atual: ${current.name}. Trocar de workspace`}
           className={cn(
-            "flex shrink-0 cursor-pointer items-center outline-none focus-visible:ring-3 focus-visible:ring-ring/50",
+            "flex shrink-0 cursor-pointer items-center focus-visible:outline-hidden focus-visible:ring-3 focus-visible:ring-ring/50",
             trigger === "card"
               ? "h-12 w-full gap-2.5 rounded-lg border px-2 text-left hover:border-border-strong data-popup-open:border-border-strong data-popup-open:bg-muted"
               : "size-9 justify-center rounded-lg hover:bg-muted data-popup-open:bg-muted",

@@ -50,7 +50,7 @@ export function SettingsTabs({
             href={href}
             aria-current={isActive ? "page" : undefined}
             className={cn(
-              "-mb-px inline-flex h-10 items-center gap-1.5 rounded-t-sm border-b-2 px-0.5 text-sm font-medium outline-none focus-visible:ring-3 focus-visible:ring-ring/50",
+              "-mb-px inline-flex h-10 items-center gap-1.5 rounded-t-sm border-b-2 px-0.5 text-sm font-medium focus-visible:outline-hidden focus-visible:ring-3 focus-visible:ring-ring/50",
               isActive
                 ? "border-brand-fg text-foreground"
                 : "border-transparent text-muted-foreground hover:text-foreground",
