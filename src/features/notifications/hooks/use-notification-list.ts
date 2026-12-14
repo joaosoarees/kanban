@@ -7,6 +7,7 @@ import {
   type NotificationPage,
 } from "@/features/notifications/lib/notification";
 import { isGroupableType } from "@/features/notifications/lib/notification-group";
+import { useGroupChanges } from "@/features/notifications/hooks/use-group-changes";
 import { useNotifications } from "@/features/notifications/hooks/use-notifications";
 import {
   markAllNotificationsReadAction,
@@ -158,6 +159,11 @@ export function useNotificationList(isOpen: boolean) {
     };
   }, [isLoading, marksSettled, refreshCount, signOut]);
 
+  const { cachedChanges, loadChanges } = useGroupChanges({
+    onGone: refreshCount,
+    onSignedOut: signOut,
+  });
+
   const hasUnread =
     (unreadCount ?? 0) > 0 ||
     list.notifications.some((notification) => !notification.read);
@@ -169,6 +175,8 @@ export function useNotificationList(isOpen: boolean) {
     older,
     hasUnread,
     markAllFailed,
+    cachedChanges,
+    loadChanges,
     retry: () => {
       setStatus("loading");
     },

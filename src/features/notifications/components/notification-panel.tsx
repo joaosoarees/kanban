@@ -213,6 +213,7 @@ function PanelBody({ list, today, onOpenItem }: NotificationPanelProps) {
           notification={notification}
           today={today}
           onOpen={onOpenItem}
+          changes={list}
         />
       ))}
       {list.hasOlder && (

@@ -10,7 +10,10 @@ import {
 } from "lucide-react";
 import type { ReactNode } from "react";
 import { formatDueDay } from "@/features/boards/lib/card-due";
-import type { NotificationItem } from "@/features/notifications/lib/notification";
+import type {
+  GroupedEvent,
+  NotificationItem,
+} from "@/features/notifications/lib/notification";
 import {
   isGroupableEntry,
   summarizeActorNames,
@@ -42,21 +45,27 @@ function dueText(from: string | null, to: string | null, today: string | null) {
       "removeu o prazo"
     ) : (
       <>
-        removeu o prazo <strong>{formatDueDay(from, today)}</strong>
+        removeu o prazo{" "}
+        <strong className="whitespace-nowrap">
+          {formatDueDay(from, today)}
+        </strong>
       </>
     );
   }
   if (from === null) {
     return (
       <>
-        definiu o prazo para <strong>{formatDueDay(to, today)}</strong>
+        definiu o prazo para{" "}
+        <strong className="whitespace-nowrap">{formatDueDay(to, today)}</strong>
       </>
     );
   }
   return (
     <>
-      mudou o prazo de <strong>{formatDueDay(from, today)}</strong> para{" "}
-      <strong>{formatDueDay(to, today)}</strong>
+      mudou o prazo de{" "}
+      <strong className="whitespace-nowrap">{formatDueDay(from, today)}</strong>{" "}
+      para{" "}
+      <strong className="whitespace-nowrap">{formatDueDay(to, today)}</strong>
     </>
   );
 }
@@ -134,6 +143,14 @@ function describeChange(
     ),
     latest: alone ? action : byActor(entry.actorName, action),
   };
+}
+
+export function describeGroupedEvent(
+  event: GroupedEvent,
+  today: string | null,
+): Omit<NotificationPhrase, "latest"> {
+  const { icon, tone, action } = changeOf(event, today);
+  return { icon, tone, text: byActor(event.actorName, action) };
 }
 
 export function describeNotification(
