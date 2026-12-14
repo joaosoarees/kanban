@@ -84,7 +84,7 @@ function WorkspaceCard({ workspace }: { workspace: WorkspaceSummary }) {
   return (
     <Link
       href={`/w/${workspace.slug}`}
-      className="flex flex-col gap-5 rounded-xl border bg-card p-5 shadow-xs transition-[border-color,box-shadow] outline-none hover:border-border-strong hover:shadow-md focus-visible:ring-3 focus-visible:ring-ring/50 motion-reduce:transition-none"
+      className="flex flex-col gap-5 rounded-xl border bg-card p-5 shadow-xs transition-[border-color,box-shadow] hover:border-border-strong hover:shadow-md focus-visible:ring-3 focus-visible:ring-ring/50 focus-visible:outline-hidden motion-reduce:transition-none"
     >
       <span className="flex min-w-0 items-center gap-3">
         <WorkspaceTile

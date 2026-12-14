@@ -18,7 +18,7 @@ export function InviteNote({ invite }: { invite: InvitePreview }) {
         <form action={dismissInviteAction}>
           <button
             type="submit"
-            className="cursor-pointer rounded-sm text-[13px]/5 font-medium text-brand-fg underline underline-offset-2 outline-none focus-visible:ring-3 focus-visible:ring-ring/50"
+            className="cursor-pointer rounded-sm text-[13px]/5 font-medium text-brand-fg underline underline-offset-2 focus-visible:ring-3 focus-visible:ring-ring/50 focus-visible:outline-hidden"
           >
             Seguir sem o convite
           </button>

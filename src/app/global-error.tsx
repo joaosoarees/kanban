@@ -29,7 +29,7 @@ export default function GlobalError({
           onClick={() => {
             retry();
           }}
-          className="mt-3 h-10 cursor-pointer rounded-lg bg-brand px-4 text-sm font-medium text-on-color outline-none hover:bg-brand-strong focus-visible:ring-3 focus-visible:ring-ring/50"
+          className="mt-3 h-10 cursor-pointer rounded-lg bg-brand px-4 text-sm font-medium text-on-color hover:bg-brand-strong focus-visible:ring-3 focus-visible:ring-ring/50 focus-visible:outline-hidden"
         >
           Tentar de novo
         </button>

@@ -34,7 +34,7 @@ export function SidebarHome() {
     <Link
       href="/"
       aria-label="Kanbanary, seus workspaces"
-      className="flex shrink-0 items-center gap-2 rounded-md outline-none focus-visible:ring-3 focus-visible:ring-ring/50"
+      className="flex shrink-0 items-center gap-2 rounded-md focus-visible:ring-3 focus-visible:ring-ring/50 focus-visible:outline-hidden"
     >
       <LogoMark />
       <span className="text-base font-semibold tracking-tight">Kanbanary</span>

@@ -90,7 +90,7 @@ export function UserMenu({
       <DropdownMenuTrigger
         aria-label={`Conta de ${name}`}
         className={cn(
-          "group flex shrink-0 cursor-pointer items-center outline-none hover:bg-muted focus-visible:ring-3 focus-visible:ring-ring/50",
+          "group flex shrink-0 cursor-pointer items-center focus-visible:outline-hidden hover:bg-muted focus-visible:ring-3 focus-visible:ring-ring/50",
           trigger === "avatar"
             ? "size-10 justify-center rounded-full"
             : "h-12 w-full gap-2.5 rounded-lg px-2 text-left data-popup-open:bg-muted",

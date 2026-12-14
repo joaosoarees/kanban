@@ -24,7 +24,7 @@ export function SearchResultRow({ card }: { card: CardSearchResult }) {
     <li>
       <Link
         href={href}
-        className="flex min-h-11 flex-col gap-1 rounded-lg px-3 py-2.5 outline-none hover:bg-muted focus-visible:ring-3 focus-visible:ring-ring/50 active:bg-muted-strong"
+        className="flex min-h-11 flex-col gap-1 rounded-lg px-3 py-2.5 hover:bg-muted focus-visible:ring-3 focus-visible:ring-ring/50 focus-visible:outline-hidden active:bg-muted-strong"
       >
         <span className="line-clamp-2 text-sm/5 font-medium text-pretty wrap-anywhere text-foreground">
           {card.title}
