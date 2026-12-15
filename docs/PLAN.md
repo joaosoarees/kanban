@@ -810,4 +810,4 @@ Decisões de 15/12. O `design-sync.json` marca como desenhados sete componentes 
 31. [x] Instalar como app
 32. [x] Agrupar notificações
 33. [x] Histórico do grupo de avisos
-34. [ ] Componentes do guia
+34. [x] Componentes do guia
