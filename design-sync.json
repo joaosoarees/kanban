@@ -48,19 +48,7 @@
     "--accent-foreground": "var(--brand-deep)",
     "--input": "#e4e4e7",
     "--ring": "var(--brand)",
-    "--chart-1": "oklch(0.87 0 0)",
-    "--chart-2": "oklch(0.556 0 0)",
-    "--chart-3": "oklch(0.439 0 0)",
-    "--chart-4": "oklch(0.371 0 0)",
-    "--chart-5": "oklch(0.269 0 0)",
-    "--sidebar": "oklch(0.985 0 0)",
-    "--sidebar-foreground": "oklch(0.145 0 0)",
-    "--sidebar-primary": "oklch(0.205 0 0)",
-    "--sidebar-primary-foreground": "oklch(0.985 0 0)",
-    "--sidebar-accent": "oklch(0.97 0 0)",
-    "--sidebar-accent-foreground": "oklch(0.205 0 0)",
-    "--sidebar-border": "oklch(0.922 0 0)",
-    "--sidebar-ring": "oklch(0.708 0 0)"
+    "--chart-<n> / --sidebar-*": "fora do guia: vieram com o shadcn e nenhum componente usa"
   },
   "tokensDark": {
     "--background": "#18181b",
@@ -97,20 +85,8 @@
     "--success-fg": "#4ade80",
     "--success-bg": "#13261a",
     "--danger-border": "#5c2326",
-    "--chart-1": "oklch(0.87 0 0)",
-    "--chart-2": "oklch(0.556 0 0)",
-    "--chart-3": "oklch(0.439 0 0)",
-    "--chart-4": "oklch(0.371 0 0)",
-    "--chart-5": "oklch(0.269 0 0)",
-    "--sidebar": "oklch(0.205 0 0)",
-    "--sidebar-foreground": "oklch(0.985 0 0)",
-    "--sidebar-primary": "oklch(0.488 0.243 264.376)",
-    "--sidebar-primary-foreground": "oklch(0.985 0 0)",
-    "--sidebar-accent": "oklch(0.269 0 0)",
-    "--sidebar-accent-foreground": "oklch(0.985 0 0)",
-    "--sidebar-border": "oklch(1 0 0 / 10%)",
-    "--sidebar-ring": "oklch(0.556 0 0)",
-    "--label-<cor>-bg / -fg": "8 cores de etiqueta no escuro, como no globals.css (.dark)"
+    "--label-<cor>-bg / -fg": "8 cores de etiqueta no escuro, como no globals.css (.dark)",
+    "--chart-<n> / --sidebar-*": "fora do guia: vieram com o shadcn e nenhum componente usa"
   },
   "components": {
     "Button": "drawn",
