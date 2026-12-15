@@ -749,6 +749,25 @@ Decisões de 13/12. A fatia 32 guarda as 20 últimas mudanças de cada grupo de 
   - A rota busca o aviso com `findUnique`, pelo id e pelo escopo de `visibleTo`, como as outras buscas por id (S33-12).
   - O foco pelo teclado também aparece no alto contraste do Windows, no sino e no resto do app; a regra está nas Restrições do `DESIGN.md` (S33-11, S33-13).
 
+## Componentes do guia (fatia 34)
+
+Decisões de 15/12. O `design-sync.json` marca como desenhados sete componentes que estavam só no guia antigo, que sumiu. O guia novo (`Kanbanary · Guia`, endereço em `design-sync.json` › `tool`) tem só o Switch, nos dois temas, e uma nota de índice; não tem a página de fundamentos (pergunta aberta do `DESIGN.md`).
+
+- **O que entra no guia (decisão do João):** a página de fundamentos e o Button. TextField, ConfirmDialog, WorkspaceTile, RoleBadge, RoleMenu e Toaster passam a "só no código" no `design-sync.json`, ao lado de Dialog, DropdownMenu, Card, Skeleton, EmptyState e StatusView.
+- **Fundamentos primeiro, com parada:** cores por papel, tipografia, espaço, raio, sombras e movimento, nos temas claro e escuro. Cores e raio vêm do `src/app/globals.css`; o `globals.css` não tem token de sombra, então as sombras são as da escala do Tailwind que os componentes usam (`shadow-xs`, `shadow-md`), marcadas assim na prancha (S34-04). Antes de desenhar, cada token é comparado com o `design-sync.json` de 24/11 (`craft-sync`): o que mudou só no código atualiza o registro, e o que divergir dos dois lados volta para o João decidir. A prancha é mostrada e aprovada antes do Button (`craft-system`).
+- **Button:** as seis variantes de `src/components/ui/button.tsx` (shadcn, como veio) no tamanho default × repouso, hover, foco pelo teclado, pressionado, aberto (`aria-expanded`), inválido (`aria-invalid`) e desabilitado, nos dois temas; os oito tamanhos numa linha à parte (S34-02, S34-03).
+  - O foco é o do código: `border-ring` com `ring-3`, sobre `outline-none`. O Button é do shadcn e fica fora da regra de foco das Restrições, então no alto contraste do Windows ele não mostra foco; a prancha diz isso, e a lacuna vai para as Perguntas abertas do `DESIGN.md` (S34-01).
+  - "Carregando" vem do `PendingButton` (`src/components/pending-button.tsx`), que embrulha o Button: o texto fica invisível no lugar, um spinner aparece por cima sem mudar a largura, com `aria-busy`, cursor de espera e opacidade cheia. Entra na matriz como mais um estado, com o caminho do `PendingButton` na legenda.
+  - Um estado que o código não define aparece marcado como "proposto", e nenhum estado proposto vira mudança no código nesta fatia.
+- **Sem mudança no app:** a fatia muda o guia, o `design-sync.json` e o `DESIGN.md`. Nenhum arquivo em `src/` muda.
+- **Registro, depois da aprovação das pranchas:** o `design-sync.json` ganha os status novos, os tokens conferidos e a data; a nota de índice do guia passa a listar Switch e Button como desenhados; o `DESIGN.md` ganha a linha no registro de decisões e perde a pergunta aberta.
+- **Conferência:** as pranchas renderizadas nos dois temas e comparadas com o app no navegador, no início e na conta, na mesma largura; cada token do guia igual ao do `globals.css`.
+- **Ordem dos PRs na `release/slice-34`:**
+  1. Este plano.
+  2. O registro no `design-sync.json` e no `DESIGN.md`, depois de o João aprovar as pranchas.
+  3. A release vai para a `main`.
+- Skills: `craft:craft-sync` (conferir os tokens, importar e registrar), `craft:craft-system` (fundamentos, matriz de estados e índice), `craft:craft-critique` (autoconferência das pranchas).
+
 ## Processo
 
 - Commits pequenos, um assunto por commit.
@@ -790,3 +809,4 @@ Decisões de 13/12. A fatia 32 guarda as 20 últimas mudanças de cada grupo de 
 31. [x] Instalar como app
 32. [x] Agrupar notificações
 33. [x] Histórico do grupo de avisos
+34. [ ] Componentes do guia
