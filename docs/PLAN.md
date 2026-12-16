@@ -769,6 +769,24 @@ Decisões de 15/12. O `design-sync.json` marca como desenhados sete componentes 
   3. A release vai para a `main`.
 - Skills: `craft:craft-sync` (conferir os tokens, importar e registrar), `craft:craft-system` (fundamentos, matriz de estados e índice), `craft:craft-critique` (autoconferência das pranchas).
 
+## Cores do Button no escuro (fatia 35)
+
+Decisões de 16/12, sobre os achados abertos da fatia 34 (rastreador "Achados da fatia 34").
+
+- **Descartados (decisão do João):** S34-05 (hover cru do default, 4,19:1) e S34-06 (destructive e link abaixo de 4,5:1). Só existem no `src/components/ui/button.tsx`, que fica como veio do shadcn, e nenhuma tela os usa: todo Button default leva `primaryButton` ou `dangerButton`, e nenhum Button usa destructive nem link. O `DESIGN.md` registra a regra.
+- **S34-08, receitas de perigo no escuro:** `dangerOutlineButton` (Excluir conta, Excluir workspace, Sair do workspace) e `rowButton` (Revogar, Remover) perdem a borda e o fundo de perigo para o `dark:border-input` e o `dark:hover:bg-input/50` do outline, que o `cn()` não remove por terem variante. A correção fica nas receitas de `src/components/button-styles.ts`, com classes `dark:` que o `cn()` troca ou que vencem as do outline (`tailwind-state-variants`, `tailwind-dark-mode`). O shadcn não muda.
+- **S34-07, gatilho de menu aberto no escuro:** só três Buttons abrem menu. O da coluna (`column-menu.tsx`) já marca o aberto com `data-popup-open:bg-muted-strong`; os dois outline, opções do quadro (`board-menu.tsx`) e "Mover para" (`card-move-menu.tsx`), ficam iguais ao repouso no escuro, porque o `dark:bg-input/30` vem depois do `aria-expanded:bg-muted` no CSS. Uma receita nova em `button-styles.ts` marca o aberto com `bg-muted-strong` nos dois temas, inclusive com a variante `dark:`, e os três gatilhos passam a usá-la.
+- **Desenho primeiro (`craft-system`, modo de mudança):** as pranchas do Button no guia (`Kanbanary · Guia`) mostram as receitas corrigidas no escuro, sem as marcas S34-08, e a receita do gatilho aberto, com a lista de telas acima. O João aprova antes do código.
+- **Conferência:** cada correção é vista falhando antes no harness das pranchas (valores computados sobre o CSS do app) e, depois, no navegador nos dois temas: Excluir conta em `/account`, Revogar e Remover nos membros, opções do quadro e "Mover para" com o menu aberto. Sem teste novo: não há lógica pura.
+- **Registro:** o `design-sync.json` não muda de tokens; o `DESIGN.md` ganha as decisões e perde as perguntas abertas de S34-05 a S34-08.
+- **Ordem dos PRs na `release/slice-35`:**
+  1. Este plano.
+  2. As receitas de perigo no escuro (S34-08).
+  3. O gatilho de menu aberto (S34-07).
+  4. O registro no `DESIGN.md`.
+  5. A release vai para a `main`.
+- Skills: `craft:craft-system` (desenho e lista de usos), `craft:craft-sync` (export para o código), `tailwind-state-variants` e `tailwind-dark-mode` (ordem das variantes), `auditing-code-against-skills` (conferir cada achado e ver a falha antes da correção).
+
 ## Processo
 
 - Commits pequenos, um assunto por commit.
@@ -811,3 +829,4 @@ Decisões de 15/12. O `design-sync.json` marca como desenhados sete componentes 
 32. [x] Agrupar notificações
 33. [x] Histórico do grupo de avisos
 34. [x] Componentes do guia
+35. [ ] Cores do Button no escuro
