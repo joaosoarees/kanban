@@ -2,7 +2,7 @@
   "source": "src/app/globals.css",
   "tool": "claude.ai Design canvas: https://claude.ai/artifact/A6TYM6WYKng2cUs8xQVBqZ (Kanbanary · Guia)",
   "naming": "Nomes das CSS custom properties como estão no globals.css; os componentes usam só papéis (bg-card, text-fg-muted, border-border-control…), sem classes de paleta. tokens são os valores de :root; tokensDark, os de .dark",
-  "synced": "2026-12-15",
+  "synced": "2026-12-17",
   "tokens": {
     "--brand": "#4f46e5",
     "--brand-strong": "#4338ca",
