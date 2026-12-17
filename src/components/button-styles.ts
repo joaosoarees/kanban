@@ -13,6 +13,9 @@ export const dangerOutlineButton =
 export const rowButton =
   "h-8 px-2.5 text-[13px] text-fg-secondary enabled:hover:border-danger-border enabled:hover:bg-danger-bg enabled:hover:text-danger-text dark:enabled:hover:bg-danger-bg";
 
+export const menuTriggerButton =
+  "data-popup-open:bg-muted-strong data-popup-open:text-foreground enabled:hover:data-popup-open:bg-muted-strong dark:data-popup-open:bg-muted-strong";
+
 export function linkButton(variant: "default" | "outline", className?: string) {
   return cn(
     buttonVariants({ variant }),

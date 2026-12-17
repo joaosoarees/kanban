@@ -1,7 +1,9 @@
 "use client";
 
 import { ArrowDown, ArrowUp, ChevronDown } from "lucide-react";
+import { menuTriggerButton } from "@/components/button-styles";
 import { Button } from "@/components/ui/button";
+import { cn } from "@/lib/utils";
 import {
   DropdownMenu,
   DropdownMenuContent,
@@ -44,7 +46,10 @@ export function CardMoveMenu({
         render={
           <Button
             variant="outline"
-            className="h-11 px-3.5 sm:hidden sm:pointer-coarse:inline-flex"
+            className={cn(
+              "h-11 px-3.5 sm:hidden sm:pointer-coarse:inline-flex",
+              menuTriggerButton,
+            )}
           />
         }
       >

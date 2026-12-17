@@ -3,7 +3,9 @@
 import { Ellipsis, Pencil, Trash2 } from "lucide-react";
 import { useState } from "react";
 import { ConfirmDialog } from "@/components/confirm-dialog";
+import { menuTriggerButton } from "@/components/button-styles";
 import { Button } from "@/components/ui/button";
+import { cn } from "@/lib/utils";
 import {
   DropdownMenu,
   DropdownMenuContent,
@@ -53,7 +55,10 @@ export function BoardMenu({
             <Button
               variant="outline"
               size="icon"
-              className="size-11 shrink-0 bg-card text-fg-muted sm:size-8"
+              className={cn(
+                "size-11 shrink-0 bg-card text-fg-muted sm:size-8",
+                menuTriggerButton,
+              )}
             />
           }
         >
