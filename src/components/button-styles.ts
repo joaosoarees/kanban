@@ -8,10 +8,10 @@ export const dangerButton =
   "bg-destructive text-on-color enabled:hover:bg-destructive-strong enabled:active:bg-destructive-deep";
 
 export const dangerOutlineButton =
-  "border-danger-border text-danger-text enabled:hover:bg-danger-bg enabled:hover:text-danger-text enabled:active:bg-danger-bg-strong";
+  "border-danger-border text-danger-text enabled:hover:bg-danger-bg enabled:hover:text-danger-text enabled:active:bg-danger-bg-strong dark:border-danger-border dark:enabled:hover:bg-danger-bg dark:enabled:active:bg-danger-bg-strong";
 
 export const rowButton =
-  "h-8 px-2.5 text-[13px] text-fg-secondary enabled:hover:border-danger-border enabled:hover:bg-danger-bg enabled:hover:text-danger-text";
+  "h-8 px-2.5 text-[13px] text-fg-secondary enabled:hover:border-danger-border enabled:hover:bg-danger-bg enabled:hover:text-danger-text dark:enabled:hover:bg-danger-bg";
 
 export function linkButton(variant: "default" | "outline", className?: string) {
   return cn(
