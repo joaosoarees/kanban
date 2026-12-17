@@ -9,7 +9,9 @@ import {
   Trash2,
 } from "lucide-react";
 import { useRef } from "react";
+import { menuTriggerButton } from "@/components/button-styles";
 import { Button } from "@/components/ui/button";
+import { cn } from "@/lib/utils";
 import {
   DropdownMenu,
   DropdownMenuContent,
@@ -58,7 +60,10 @@ export function ColumnMenu({
           <Button
             variant="ghost"
             size="icon"
-            className="size-11 shrink-0 text-fg-muted hover:bg-muted-strong data-popup-open:bg-muted-strong sm:size-8"
+            className={cn(
+              "size-11 shrink-0 text-fg-muted hover:bg-muted-strong sm:size-8",
+              menuTriggerButton,
+            )}
           />
         }
       >
