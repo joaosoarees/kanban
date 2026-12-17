@@ -776,6 +776,7 @@ Decisões de 16/12, sobre os achados abertos da fatia 34 (rastreador "Achados da
 - **Descartados (decisão do João):** S34-05 (hover cru do default, 4,19:1) e S34-06 (destructive e link abaixo de 4,5:1). Só existem no `src/components/ui/button.tsx`, que fica como veio do shadcn, e nenhuma tela os usa: todo Button default leva `primaryButton` ou `dangerButton`, e nenhum Button usa destructive nem link. O `DESIGN.md` registra a regra.
 - **S34-08, receitas de perigo no escuro:** `dangerOutlineButton` (Excluir conta, Excluir workspace, Sair do workspace) e `rowButton` (Revogar, Remover) perdem a borda e o fundo de perigo para o `dark:border-input` e o `dark:hover:bg-input/50` do outline, que o `cn()` não remove por terem variante. A correção fica nas receitas de `src/components/button-styles.ts`, com classes `dark:` que o `cn()` troca ou que vencem as do outline (`tailwind-state-variants`, `tailwind-dark-mode`). O shadcn não muda.
 - **S34-07, gatilho de menu aberto no escuro:** só três Buttons abrem menu. O da coluna (`column-menu.tsx`) já marca o aberto com `data-popup-open:bg-muted-strong`; os dois outline, opções do quadro (`board-menu.tsx`) e "Mover para" (`card-move-menu.tsx`), ficam iguais ao repouso no escuro, porque o `dark:bg-input/30` vem depois do `aria-expanded:bg-muted` no CSS. Uma receita nova em `button-styles.ts` marca o aberto com `bg-muted-strong` nos dois temas, inclusive com a variante `dark:`, e os três gatilhos passam a usá-la.
+- **S34-11, hover dos botões ghost sobre a coluna (decisão do João, 17/12):** achado na revisão do #229. O gatilho de opções da coluna e o botão de expandir a coluna recolhida usavam `hover:bg-muted-strong`, que perde para o `enabled:hover:bg-muted` do ghost no claro e para o `dark:hover:bg-muted/50` no escuro, os dois da cor da coluna. Os dois passam a `enabled:hover:bg-muted-strong` com o par `dark:enabled:hover:bg-muted-strong`.
 - **Desenho primeiro (`craft-system`, modo de mudança):** as pranchas do Button no guia (`Kanbanary · Guia`) mostram as receitas corrigidas no escuro, sem as marcas S34-08, e a receita do gatilho aberto, com a lista de telas acima. O João aprova antes do código.
 - **Conferência:** cada correção é vista falhando antes no harness das pranchas (valores computados sobre o CSS do app) e, depois, no navegador nos dois temas: Excluir conta em `/account`, Revogar e Remover nos membros, opções do quadro e "Mover para" com o menu aberto. Sem teste novo: não há lógica pura.
 - **Registro:** o `design-sync.json` não muda de tokens; o `DESIGN.md` ganha as decisões e perde as perguntas abertas de S34-05 a S34-08.
@@ -783,8 +784,9 @@ Decisões de 16/12, sobre os achados abertos da fatia 34 (rastreador "Achados da
   1. Este plano.
   2. As receitas de perigo no escuro (S34-08).
   3. O gatilho de menu aberto (S34-07).
-  4. O registro no `DESIGN.md`.
-  5. A release vai para a `main`.
+  4. O hover dos botões ghost sobre a coluna (S34-11).
+  5. O registro no `DESIGN.md`.
+  6. A release vai para a `main`.
 - Skills: `craft:craft-system` (desenho e lista de usos), `craft:craft-sync` (export para o código), `tailwind-state-variants` e `tailwind-dark-mode` (ordem das variantes), `auditing-code-against-skills` (conferir cada achado e ver a falha antes da correção).
 
 ## Processo
