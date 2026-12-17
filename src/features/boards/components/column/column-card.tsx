@@ -140,7 +140,7 @@ export function ColumnCard({
             pendingFocus.current = "title";
             toggleCollapsed(column.id);
           }}
-          className="size-11 text-fg-muted hover:bg-muted-strong sm:size-8"
+          className="size-11 text-fg-muted enabled:hover:bg-muted-strong sm:size-8 dark:enabled:hover:bg-muted-strong"
         >
           <UnfoldHorizontal aria-hidden />
         </Button>

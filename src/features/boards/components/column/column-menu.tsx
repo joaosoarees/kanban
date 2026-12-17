@@ -61,7 +61,7 @@ export function ColumnMenu({
             variant="ghost"
             size="icon"
             className={cn(
-              "size-11 shrink-0 text-fg-muted hover:bg-muted-strong sm:size-8",
+              "size-11 shrink-0 text-fg-muted enabled:hover:bg-muted-strong sm:size-8 dark:enabled:hover:bg-muted-strong",
               menuTriggerButton,
             )}
           />
